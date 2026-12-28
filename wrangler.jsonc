@@ -9,8 +9,7 @@
     {
       "binding": "DB",
       "database_name": "stupefy",
-      // Add the id that `bunx wrangler d1 create stupefy` prints. It is not a secret.
-      // "database_id": "",
+			"database_id": "9de449c7-3241-4305-ac63-19253008aea8",
       "migrations_dir": "migrations",
     },
   ],
