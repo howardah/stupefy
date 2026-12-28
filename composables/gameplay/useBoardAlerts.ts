@@ -1,18 +1,11 @@
-import type { BoardAlert } from "~/utils/types";
+import type { BoardAlert, GameLogEntry } from "~/utils/types";
 
+/** Board messages are toasts: readable at any width, closable, and never in the way of the board. */
 function useBoardAlerts() {
   const toast = useToast();
-  const alerts = ref<BoardAlert[]>([]);
 
   function pushAlert(message: string, tone: BoardAlert["tone"] = "warning") {
-    const alert = {
-      id: crypto.randomUUID(),
-      message,
-      tone,
-    } satisfies BoardAlert;
-
-    alerts.value.push(alert);
-    console.warn("[play] Board interaction warning:", message);
+    if (tone === "error") console.error("[play] Board error:", message);
     toast.add({
       title: tone === "error" ? "Board error" : "Board update",
       description: message,
@@ -21,20 +14,11 @@ function useBoardAlerts() {
     });
   }
 
-  function removeAlert(id: string) {
-    alerts.value = alerts.value.filter((alert) => alert.id !== id);
+  function announce({ message }: GameLogEntry) {
+    toast.add({ title: message, color: "neutral", icon: "i-lucide-scroll-text" });
   }
 
-  function clearAlerts() {
-    alerts.value = [];
-  }
-
-  return {
-    alerts,
-    clearAlerts,
-    pushAlert,
-    removeAlert,
-  };
+  return { announce, pushAlert };
 }
 
 export { useBoardAlerts };

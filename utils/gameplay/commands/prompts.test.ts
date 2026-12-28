@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { GameEvent } from "../../types";
 import { getPopupState, createResolutionEvent } from "../events";
-import { setupTurnCycleForTurn } from "../turn-cycle";
 import { createCommandTestGame, findPlayer, giveCharacter, play, testCard } from "../test-helpers";
 
 function gameWithPrompt(cardType: string): ReturnType<typeof createCommandTestGame> {
@@ -15,50 +14,22 @@ function gameWithPrompt(cardType: string): ReturnType<typeof createCommandTestGa
   return game;
 }
 
-describe("dismissing prompts", () => {
-  for (const cardType of [
-    "stupefy",
-    "dementors",
-    "wizards_duel",
-    "fiendfyre",
-    "lily_potter",
-    "molly_weasley",
-    "azkaban",
-    "diagon_alley",
-    "ron_weasley",
-    "peeves",
-    "peter_pettigrew",
-  ]) {
-    test(`a ${cardType} prompt offers no dismiss control and survives a dismiss command`, () => {
-      const game = gameWithPrompt(cardType);
+describe("prompts and results", () => {
+  test("a prompt is shown to its target with a hint, and to others as something to wait for", () => {
+    const { events } = gameWithPrompt("stupefy");
 
-      expect(getPopupState(game.events, 11).canDismiss).toBe(false);
-      expect(getPopupState(game.events, 11).hint).toBeTruthy();
-      expect(play(game, [11, { type: "dismiss" }]).state.events).toEqual(game.events);
-    });
-  }
-
-  test("a resolution can be dismissed, but only by the player it is for", () => {
-    const game = createCommandTestGame();
-    game.events = [createResolutionEvent("Done", [11], "Ada is done")];
-
-    expect(getPopupState(game.events, 11).canDismiss).toBe(true);
-    expect(play(game, [22, { type: "dismiss" }]).state.events).toHaveLength(1);
-    expect(play(game, [11, { type: "dismiss" }]).state.events).toHaveLength(0);
+    expect(getPopupState(events, 11)).toMatchObject({ isBystander: false, message: "Answer me" });
+    expect(getPopupState(events, 11).hint).toBeTruthy();
+    expect(getPopupState(events, 22).message).toBe("");
   });
 
-  test("the real Azkaban and start-of-turn prompts cannot be dismissed", () => {
-    const game = createCommandTestGame();
-    findPlayer(game, 11).tableau = [testCard(70, "azkaban")];
-    expect(getPopupState(setupTurnCycleForTurn(game.players, 11).events, 11).canDismiss).toBe(
-      false,
-    );
+  test("a result left in the queue by an older game never hides the prompt behind it", () => {
+    const game = gameWithPrompt("azkaban");
+    game.events!.unshift(createResolutionEvent("Done", [22], "Bea is done"));
 
-    findPlayer(game, 11).tableau = [];
-    giveCharacter(game, 11, "ron_weasley");
-    expect(getPopupState(setupTurnCycleForTurn(game.players, 11).events, 11).canDismiss).toBe(
-      false,
-    );
+    expect(getPopupState(game.events, 11).message).toBe("Answer me");
+    const { state } = play(game, [11, { type: "deck", pile: "draw" }]);
+    expect(state.log?.[0]).toMatchObject({ message: "Bea is done", targetMessage: "Done" });
   });
 });
 

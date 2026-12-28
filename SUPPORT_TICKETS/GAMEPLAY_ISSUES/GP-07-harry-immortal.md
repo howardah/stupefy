@@ -28,10 +28,14 @@ Harry's "already saved" marker is lost on every save, so his power triggers fore
 
 ## Acceptance criteria
 
-- [ ] Harry survives the first lethal hit in a round and dies to the second, after a save and reload.
-- [ ] The power is available again next round.
-- [ ] Tests include a parser round trip.
+- [x] Harry survives the first lethal hit in a round and dies to the second, after a save and reload.
+- [x] The power is available again next round.
+- [x] Tests include a parser round trip.
+
+## Result
+
+The rules agreed for this ticket are in [`docs/game-rules.md`](../../docs/game-rules.md).
 
 ## Issue Status
 
-Open
+Closed

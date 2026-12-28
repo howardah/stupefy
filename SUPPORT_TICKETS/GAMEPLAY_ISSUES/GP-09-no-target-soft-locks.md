@@ -32,10 +32,10 @@ Dementors or the Resurrection Stone can start an effect nobody can finish.
 
 ## Acceptance criteria
 
-- [ ] Each case above ends in a playable phase.
-- [ ] Ron never loses a draw to an empty pile.
-- [ ] Tests cover all four.
+- [x] Each case above ends in a playable phase.
+- [x] Ron never loses a draw to an empty pile.
+- [x] Tests cover all four.
 
 ## Issue Status
 
-Open
+Closed

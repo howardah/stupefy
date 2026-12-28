@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type {
-  BoardAlert,
   BoardViewState,
   CharacterCard,
   GameCard,
+  GameLogEntry,
   GameplayTarget,
   PlayerState,
   PopupState,
@@ -11,31 +11,32 @@ import type {
 
 defineProps<{
   actions: PopupState;
-  alerts: BoardAlert[];
+  absentPlayers: PlayerState[];
   boardState: BoardViewState;
   canEndTurn: boolean;
   currentPlayer: PlayerState | null;
   isDebugMode: boolean;
+  logEntries: GameLogEntry[];
   nextTurn: number | null;
   orderedPlayers: PlayerState[];
   powerActions: Array<{ id: string; label: string }>;
   roomName: string;
   targets: GameplayTarget[];
+  waitingFor: string;
 }>();
 
 const emit = defineEmits<{
   chooseAction: [value: string, index: number];
   chooseCharacter: [character: CharacterCard];
-  clearAction: [];
   clickCharacter: [playerId: number];
   clickDeckPile: [pile: "draw" | "discard"];
   clickHand: [playerId: number, card: GameCard, cardIndex: number];
   clickTable: [card: GameCard];
   clickTableau: [playerId: number, card: GameCard];
   clickApparate: [index: number];
-  closeAlert: [id: string];
   endTurn: [];
   resetBoard: [];
+  skipAbsent: [playerId: number];
   toggleCards: [];
   usePowerAction: [id: string];
 }>();
@@ -59,34 +60,29 @@ function onClickTableau(playerId: number, card: GameCard) {
       v-if="actions.message"
       :actions="actions"
       :running="boardState.running"
+      :waiting-for="waitingFor"
       @choose="onChooseAction"
-      @dismiss="emit('clearAction')"
     />
 
     <GameplayChooseCharacter
       v-if="orderedPlayers[0] && Array.isArray(orderedPlayers[0].character)"
       :player="orderedPlayers[0]"
       @choose="emit('chooseCharacter', $event)"
+      @refresh="emit('resetBoard')"
     />
 
     <GameplayCardPreview />
 
-    <div class="pointer-events-none absolute right-0 top-0 z-20 h-0">
-      <GameplayAlert
-        v-for="(alert, index) in alerts"
-        :key="alert.id"
-        :alert="alert"
-        :index="index"
-        @close="emit('closeAlert', $event)"
-      />
-    </div>
+    <!-- Room to scroll the last row clear of the prompt, which sits over the bottom of the page. -->
+    <div class="space-y-6" :class="{ 'pb-64': actions.message }">
+      <GameplayAbsence :players="absentPlayers" @skip="emit('skipAbsent', $event)" />
 
-    <div class="space-y-6">
       <GameplaySidebar
         :board-state="boardState"
         :can-end-turn="canEndTurn"
         :current-player="currentPlayer"
         :is-debug-mode="isDebugMode"
+        :log-entries="logEntries"
         :next-turn="nextTurn"
         :players="orderedPlayers"
         :power-actions="powerActions"

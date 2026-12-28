@@ -22,7 +22,12 @@ import { discardSelectedCards } from "./selections";
 const NOT_AVAILABLE = "That action is no longer available.";
 
 function startTurn(state: BoardViewState, keptEvents: GameEvent[] = []) {
-  const setup = setupTurnCycleForTurn(state.players, state.turn);
+  const player = activePlayer(state);
+  const character = player && getPrimaryCharacter(player);
+  // A round runs from one of a player's turns to the next, so Harry's power is ready again.
+  if (character) delete character.wasSpared;
+
+  const setup = setupTurnCycleForTurn(state, state.turn);
   state.turnCycle = setup.turnCycle;
   state.events = [...(setup.events ?? []), ...keptEvents];
 }
@@ -51,17 +56,6 @@ function chooseCharacter(state: BoardViewState, fileName: string, pushAlert: Pus
   if (!state.players.some((entry) => Array.isArray(entry.character))) {
     startTurn(state);
   }
-}
-
-function dismissResolution(state: BoardViewState, pushAlert: PushAlert) {
-  const [event] = state.events;
-
-  if (!isResolutionEvent(event) || !event!.target.includes(state.playerId)) {
-    pushAlert("This prompt needs an answer, so it cannot be dismissed.", "info");
-    return;
-  }
-
-  state.events.shift();
 }
 
 function choosePopupOption(
@@ -174,18 +168,11 @@ function passTurnFromDeadPlayer(state: BoardViewState) {
   const hasOpenPrompt = state.events.some((event) => !isResolutionEvent(event));
   const hasSurvivor = state.players.some((player) => isAlive(player, state.deadPlayers));
 
-  if (!state.deadPlayers.includes(state.turn) || hasOpenPrompt || !hasSurvivor) {
+  if (state.outcome || !state.deadPlayers.includes(state.turn) || hasOpenPrompt || !hasSurvivor) {
     return;
   }
 
   passTurn(state, state.events);
 }
 
-export {
-  chooseCharacter,
-  choosePopupOption,
-  dismissResolution,
-  endTurn,
-  passTurnFromDeadPlayer,
-  activatePower,
-};
+export { chooseCharacter, choosePopupOption, endTurn, passTurnFromDeadPlayer, activatePower };

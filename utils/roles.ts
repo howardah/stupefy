@@ -1,6 +1,7 @@
 import type { Role } from "./types";
+import { shuffle } from "./shuffle";
 
-export default function roles(length: number): Role[] {
+export default function roles(length: number, random?: () => number): Role[] {
   let characters: Role[] = [];
 
   // setup the possible roles based on the number of players
@@ -60,22 +61,5 @@ export default function roles(length: number): Role[] {
       break;
   }
 
-  function shuffle(): void {
-    const toShuffle = [...characters];
-
-    for (let i = length - 1; i > 0; i -= 1) {
-      const j = Math.floor(Math.random() * i);
-      const temp = toShuffle[i]!;
-      toShuffle[i] = toShuffle[j]!;
-      toShuffle[j] = temp;
-    }
-
-    characters = toShuffle;
-  }
-
-  shuffle();
-  shuffle();
-  shuffle();
-
-  return characters;
+  return shuffle(characters, random);
 }

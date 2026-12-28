@@ -28,9 +28,9 @@ Board notices render as a 30px-wide strip, cannot be closed, and duplicate the t
 
 ## Acceptance criteria
 
-- [ ] Each board message appears once.
-- [ ] Messages are readable and can be closed at desktop and phone widths.
+- [x] Each board message appears once.
+- [x] Messages are readable and can be closed at desktop and phone widths.
 
 ## Issue Status
 
-Open
+Closed

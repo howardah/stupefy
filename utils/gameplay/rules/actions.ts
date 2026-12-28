@@ -115,14 +115,14 @@ function startFreeStupefy(state: BoardViewState, subject: PlayerState, selfDamag
 }
 
 function startFelixSelection(state: BoardViewState, subject: PlayerState, pushAlert: PushAlert) {
-  const currentIndex = state.turnCycle.felix.findIndex((entry) => entry.id === subject.id);
+  const currentIndex = state.turnCycle.felix.indexOf(subject.id);
 
   state.turnCycle.phase = "felix";
 
   if (currentIndex !== -1) {
     state.turnCycle.felix.splice(currentIndex, 1);
   } else if (state.turnCycle.felix.length < 2) {
-    state.turnCycle.felix.push(subject);
+    state.turnCycle.felix.push(subject.id);
   } else {
     pushAlert(
       "You can only target a maximum of two players with Felix Felicis. Deselect another player first.",
@@ -229,10 +229,9 @@ function startFiendfyre(state: BoardViewState, subjectPlayerId: number) {
 }
 
 function resolveAccio(state: BoardViewState, subject: PlayerState, card: GameCard) {
-  const discarded = discardSelected(state);
   const instigator = viewerPlayer(state);
 
-  if (!discarded || !instigator) {
+  if (!instigator) {
     return false;
   }
 
@@ -244,8 +243,10 @@ function resolveAccio(state: BoardViewState, subject: PlayerState, card: GameCar
     return false;
   }
 
+  // Nothing moves until the target is known to be there, so a refused move costs no card.
+  const discarded = discardSelected(state);
   const [stolenCard] = source.splice(sourceIndex, 1);
-  if (!stolenCard) {
+  if (!discarded || !stolenCard) {
     return false;
   }
 

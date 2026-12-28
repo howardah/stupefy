@@ -1,6 +1,7 @@
 import type { ComputedRef } from "vue";
 import type { BoardViewState, CharacterCard, GameCard } from "~/utils/types";
 import type { GameplayCommand } from "~/utils/gameplay/commands/types";
+import { getAwaitedPlayers } from "~/utils/gameplay/absence";
 import { rotatePlayersForViewer } from "~/utils/gameplay/board-ui";
 import { getPopupState } from "~/utils/gameplay/events";
 import { getPowerActions } from "~/utils/gameplay/power-actions";
@@ -30,18 +31,29 @@ export function useBoardController(
   );
   const powerActions = computed(() => (boardState.value ? getPowerActions(boardState.value) : []));
 
+  const awaitedIds = computed(() => (boardState.value ? getAwaitedPlayers(boardState.value) : []));
+  const awaitedOthers = computed(() =>
+    orderedPlayers.value.filter(
+      (player) => awaitedIds.value.includes(player.id) && player.id !== boardState.value?.playerId,
+    ),
+  );
+  const absentPlayers = computed(() =>
+    awaitedOthers.value.filter((player) => boardState.value?.awayPlayers.includes(player.id)),
+  );
+  const waitingFor = computed(() => awaitedOthers.value.map((player) => player.name).join(", "));
+
   function handleHandClick(playerId: number, card: GameCard, cardIndex: number) {
     const isOwnHand = playerId === boardState.value?.playerId;
     return send({ type: "hand", playerId, ...(isOwnHand ? { cardId: card.id } : { cardIndex }) });
   }
 
   return {
+    absentPlayers,
     actions,
     availableTargets,
     canEndTurn,
     chooseAction: (action: string, index: number) => send({ type: "popup", action, index }),
     chooseCharacter: ({ fileName }: CharacterCard) => send({ type: "choose-character", fileName }),
-    clearResolutionAction: () => send({ type: "dismiss" }),
     endTurn: () => send({ type: "end-turn" }),
     handleApparate: (index: number) => send({ type: "apparate", index }),
     handleCharacterClick: (playerId: number) => send({ type: "character", playerId }),
@@ -52,6 +64,8 @@ export function useBoardController(
       send({ type: "tableau", cardId: card.id ?? null, playerId }),
     orderedPlayers,
     powerActions,
+    skipAbsent: (playerId: number) => send({ type: "skip-absent", playerId }),
     usePowerAction: (power: string) => send({ type: "power", power }),
+    waitingFor,
   };
 }

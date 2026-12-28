@@ -25,6 +25,16 @@ function startMassEvent(state: BoardViewState, cardType: "dementors" | "garrotin
     .map((player) => player.id);
 
   state.deck = discarded.deck;
+
+  if (targets.length === 0) {
+    const message = "The Dementors found nobody to attack.";
+    state.events.push(createResolutionEvent(message, [instigator.id], message));
+    state.turnCycle = cycleCleanse(state.turnCycle, state.players, state.turn);
+    return true;
+  }
+
+  // Answers from an earlier attack this turn must not count towards this one.
+  for (const target of targets) state.turnCycle[`id${target}`] = { cards: [] };
   state.turnCycle.phase = "attack";
   state.events.push({
     popup: {
@@ -128,10 +138,12 @@ function startDiagonAlley(state: BoardViewState) {
       continue;
     }
 
+    // With too few cards left, only as many players as there are cards get to choose.
     const tableCard = deck.drawCards(1)[0];
-    if (tableCard) {
-      table.push(tableCard);
+    if (!tableCard) {
+      break;
     }
+    table.push(tableCard);
 
     const isCurrentPlayer = currentIndex === turnIndex;
     events.push({

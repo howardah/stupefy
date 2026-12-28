@@ -1,4 +1,4 @@
-import type { BoardViewState, CharacterCard, DeckState, GameCard, PlayerState } from "../types";
+import type { CharacterCard, DeckState, GameCard, GameState, PlayerState } from "../types";
 
 export function titleCase(value: string): string {
   return value
@@ -77,8 +77,8 @@ export function sortPlayers(givenPlayers: PlayerState[], givenOrder: number[]): 
   return sortedPlayers;
 }
 
-export function countAllCards(state: Pick<BoardViewState, "deck" | "players">) {
-  const count = [...state.deck.cards, ...state.deck.discards];
+export function countAllCards(state: Pick<GameState, "deck" | "players" | "table">) {
+  const count = [...state.deck.cards, ...state.deck.discards, ...(state.table ?? [])];
 
   state.players.forEach((player) => {
     count.push(...player.hand);

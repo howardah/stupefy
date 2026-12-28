@@ -23,7 +23,7 @@ describe("discard and draw accounting", () => {
     state.turnCycle.action = "discard";
     state.turnCycle.cards = [state.players[0]!.hand[0]!];
 
-    const startDiscard = handleRuleDeckClick(state, "discard", () => {});
+    const startDiscard = handleRuleDeckClick(state, "discard");
     expect(startDiscard.handled).toBe(true);
     expect<string>(state.turnCycle.action).toBe("discardEvent");
 

@@ -91,11 +91,7 @@ function reactionSelected(card: GameCard) {
         v-if="character"
         :character="character"
         :clickable="isCharacterTargetClickable(player, targetContext)"
-        :selected="
-          boardState.turnCycle.felix.some(
-            (entry) => typeof entry === 'object' && 'id' in entry && entry.id === player.id,
-          )
-        "
+        :selected="boardState.turnCycle.felix.includes(player.id)"
         @click="emit('clickCharacter', player.id)"
       />
 

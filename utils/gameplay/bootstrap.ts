@@ -67,21 +67,11 @@ function cloneTurnCyclePlayerState(
   };
 }
 
-function cloneFelixPlayers(players: PlayerState[]): PlayerState[] {
-  return players.map((player) => ({
-    ...player,
-    character: cloneCharacter(player.character),
-    hand: player.hand.map(cloneCard),
-    power: [...player.power],
-    tableau: player.tableau.map(cloneCard),
-  }));
-}
-
 export function cloneTurnCycle(turnCycle: TurnCycle): TurnCycle {
   const clone: TurnCycle = {
     ...turnCycle,
     cards: turnCycle.cards.map(cloneCard),
-    felix: cloneFelixPlayers(turnCycle.felix),
+    felix: [...turnCycle.felix],
     used: [...turnCycle.used],
   };
 
@@ -129,9 +119,12 @@ export function createBoardViewState(setupObj: GameState, query: PlayQuery): Boa
   return {
     actions: getPopupState(events, query.id),
     alerts: [],
+    awayPlayers: setupObj.awayPlayers ?? [],
     deadPlayers: setupObj.deadPlayers || [],
     deck: setupObj.deck as DeckState,
     events,
+    log: setupObj.log ?? [],
+    outcome: setupObj.outcome,
     playerId: query.id,
     playerRoom: query.room,
     players,

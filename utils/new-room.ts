@@ -80,10 +80,10 @@ async function newRoom(data: NewRoomRequest): Promise<GameState[] | undefined> {
       const nextState = applyGameRoomLifecycle({
         ...initialise(data.players),
         _id: 0,
-        createdAt: current?.createdAt ?? now,
+        createdAt: now,
         last_updated: now,
         sourceWaitingRoom: data.sourceWaitingRoom ?? data.room,
-        startedAt: current?.startedAt ?? now,
+        startedAt: now,
         status: "active",
         tokenHashes: data.tokenHashes,
       });

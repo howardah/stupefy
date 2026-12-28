@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { BoardViewState, PlayerState } from "~/utils/types";
+import type { BoardViewState, GameLogEntry, PlayerState } from "~/utils/types";
 import { cardDisplayName } from "~/utils/gameplay/card-names";
 
 const props = defineProps<{
@@ -7,6 +7,7 @@ const props = defineProps<{
   canEndTurn: boolean;
   currentPlayer: PlayerState | null;
   isDebugMode: boolean;
+  logEntries: GameLogEntry[];
   nextTurn: number | null;
   players: PlayerState[];
   powerActions: Array<{ id: string; label: string }>;
@@ -63,10 +64,13 @@ const emit = defineEmits<{
         </div>
 
         <div
-          class="rounded-item bg-[rgba(255,251,245,0.55)] p-4 text-sm text-[rgba(33,22,15,0.72)]"
+          class="space-y-3 rounded-item bg-[rgba(255,251,245,0.55)] p-4 text-sm text-[rgba(33,22,15,0.72)]"
         >
-          <div>Phase: {{ cardDisplayName(boardState.turnCycle.phase) }}</div>
-          <div>Selected: {{ cardDisplayName(boardState.turnCycle.action) || "None" }}</div>
+          <div>
+            <div>Phase: {{ cardDisplayName(boardState.turnCycle.phase) }}</div>
+            <div>Selected: {{ cardDisplayName(boardState.turnCycle.action) || "None" }}</div>
+          </div>
+          <GameplayLog :entries="logEntries" />
         </div>
       </div>
 

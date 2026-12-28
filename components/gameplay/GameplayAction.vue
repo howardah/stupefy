@@ -4,11 +4,12 @@ import type { PopupState } from "~/utils/types";
 defineProps<{
   actions: PopupState;
   running: boolean;
+  /** Who the table is waiting for, when it is not this player. */
+  waitingFor: string;
 }>();
 
 const emit = defineEmits<{
   choose: [value: string, index: number];
-  dismiss: [];
 }>();
 </script>
 
@@ -16,69 +17,48 @@ const emit = defineEmits<{
   <div class="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3 pb-3 sm:px-4 sm:pb-4">
     <div
       v-if="actions.isBystander"
-      class="pointer-events-auto fixed inset-0 bg-[rgba(30,16,8,0.18)] backdrop-blur-[1.5px]"
-      aria-hidden="true"
-    />
-
-    <div class="relative mx-auto w-full max-w-3xl">
-      <UCard
-        role="dialog"
-        aria-modal="false"
-        class="pointer-events-auto stu-panel bg-[rgba(248,241,231,0.96)] shadow-[0_-24px_60px_rgba(39,21,10,0.16)]"
-      >
-        <template #header>
-          <div class="flex items-start justify-between gap-4">
-            <div>
-              <div class="text-xs uppercase tracking-[0.2em] text-[rgba(33,22,15,0.55)]">
-                Action
-              </div>
-              <h3 class="text-xl font-semibold">{{ actions.message }}</h3>
-            </div>
-            <UButton
-              v-if="actions.canDismiss !== false"
-              color="neutral"
-              variant="ghost"
-              icon="i-lucide-x"
-              @click="emit('dismiss')"
-            />
-          </div>
-        </template>
-
-        <div class="space-y-3">
-          <p class="text-sm text-[rgba(33,22,15,0.7)]">
-            {{
-              actions.isBystander
-                ? "Waiting for another player to respond."
-                : running
-                  ? actions.hint || "Continue when you are ready."
-                  : "The game is paused, so you can review this action but not change it."
-            }}
-          </p>
-
-          <div v-if="actions.options.length === 0" class="flex justify-end">
-            <UButton
-              v-if="actions.canDismiss !== false"
-              color="neutral"
-              label="Continue"
-              @click="emit('dismiss')"
-            />
-          </div>
-
-          <div v-else class="grid gap-3 sm:grid-cols-2">
-            <UButton
-              v-for="(option, index) in actions.options"
-              :key="`${option.function}-${index}`"
-              :disabled="!running"
-              color="primary"
-              variant="soft"
-              class="justify-center"
-              @click="emit('choose', option.function, index)"
-            >
-              {{ option.label }}
-            </UButton>
-          </div>
-        </div>
-      </UCard>
+      role="status"
+      class="stu-panel mx-auto w-fit max-w-full bg-[rgba(248,241,231,0.96)] px-4 py-3 text-sm shadow-[0_-12px_32px_rgba(39,21,10,0.14)]"
+    >
+      <div class="font-semibold">{{ actions.message }}</div>
+      <div class="text-[rgba(33,22,15,0.7)]">Waiting for {{ waitingFor }}.</div>
     </div>
+
+    <UCard
+      v-else
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby="action-title"
+      class="pointer-events-auto stu-panel mx-auto w-full max-w-3xl bg-[rgba(248,241,231,0.96)] shadow-[0_-24px_60px_rgba(39,21,10,0.16)]"
+    >
+      <template #header>
+        <div class="text-xs uppercase tracking-[0.2em] text-[rgba(33,22,15,0.55)]">Action</div>
+        <h3 id="action-title" class="text-xl font-semibold">{{ actions.message }}</h3>
+      </template>
+
+      <div class="space-y-3">
+        <p class="text-sm text-[rgba(33,22,15,0.7)]">
+          {{
+            running
+              ? actions.hint
+              : "The game is paused, so you can review this action but not change it."
+          }}
+        </p>
+
+        <div v-if="actions.options.length > 0" class="grid gap-3 sm:grid-cols-2">
+          <UButton
+            v-for="(option, index) in actions.options"
+            :key="`${option.function}-${index}`"
+            :disabled="!running"
+            color="primary"
+            variant="soft"
+            class="justify-center"
+            @click="emit('choose', option.function, index)"
+          >
+            {{ option.label }}
+          </UButton>
+        </div>
+      </div>
+    </UCard>
   </div>
 </template>

@@ -14,6 +14,7 @@ import {
   clearCurrentEvent,
   cloneDeckState,
   type PushAlert,
+  resetTurnSelection,
   type RuleResult,
   viewerPlayer,
 } from "./shared";
@@ -74,6 +75,12 @@ function handleRuleTableClick(
       state.turnCycle.phase === "resurrection_stone") &&
     card.fileName === ""
   ) {
+    if (state.deck.discards.length === 0) {
+      pushAlert("The discard pile is empty, so there is nothing to bring back.", "info");
+      resetTurnSelection(state);
+      return { handled: true };
+    }
+
     state.table = [...state.deck.discards];
     state.deck = {
       ...state.deck,
@@ -186,8 +193,8 @@ function handleRuleTableClick(
       state.deck = deck;
       if (drawnCard) {
         player.hand.unshift(drawnCard);
+        state.turnCycle.draw = Math.max(0, state.turnCycle.draw - 1);
       }
-      state.turnCycle.draw = Math.max(0, state.turnCycle.draw - 1);
       clearCurrentEvent(state);
       state.turnCycle.phase = "initial";
       state.turnCycle.action = "";

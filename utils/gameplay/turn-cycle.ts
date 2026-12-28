@@ -53,7 +53,7 @@ export function createAzkabanEvent(player: PlayerState, turn: number): GameEvent
 }
 
 export function setupTurnCycleForTurn(
-  players: PlayerState[],
+  { deck, players }: Pick<BoardViewState, "deck" | "players">,
   turn: number,
 ): { events?: GameEvent[]; turnCycle: TurnCycle } {
   const turnCycle = createBaseTurnCycle(players, turn);
@@ -138,7 +138,7 @@ export function setupTurnCycleForTurn(
     }
   }
 
-  if (currentPlayer?.power.includes("ron_weasley") && players.length > 0) {
+  if (currentPlayer?.power.includes("ron_weasley") && deck.discards.length > 0) {
     turnCycle.action = "ron_weasley";
     turnCycle.phase = "start-turn";
 

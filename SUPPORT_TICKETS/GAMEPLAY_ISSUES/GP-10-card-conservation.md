@@ -30,10 +30,10 @@ Butterbeer at full health destroys the card, and Draco's power duplicates one.
 
 ## Acceptance criteria
 
-- [ ] Butterbeer at full health leaves the hand unchanged.
-- [ ] Draco's stolen card leaves the attacker's hand.
-- [ ] Tests check the total card count and unique IDs after each card effect.
+- [x] Butterbeer at full health leaves the hand unchanged.
+- [x] Draco's stolen card leaves the attacker's hand.
+- [x] Tests check the total card count and unique IDs after each card effect.
 
 ## Issue Status
 
-Open
+Closed

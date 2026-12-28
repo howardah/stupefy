@@ -11,7 +11,7 @@ Critical: breaks or exposes a game. High: wrong results or a poor core experienc
 | [x]  | AP-03 | High     | [AP-03-room-password-encoding.md](./AP-03-room-password-encoding.md) | Spaces, hyphens, accents, or a room name of three or more words break the password. |
 | [x]  | AP-04 | High     | [AP-04-sync-conflicts.md](./AP-04-sync-conflicts.md)                 | Quick clicks and simultaneous moves are lost, with a misleading error.              |
 | [x]  | AP-05 | High     | [AP-05-waiting-room-players.md](./AP-05-waiting-room-players.md)     | One person leaving or rejoining stops the game from ever starting.                  |
-| [ ]  | AP-06 | High     | [AP-06-ci-branch.md](./AP-06-ci-branch.md)                           | CI watches `main`, but the branch is `master`, so it has never run.                 |
+| [x]  | AP-06 | High     | [AP-06-ci-branch.md](./AP-06-ci-branch.md)                           | CI watches `main`, but the branch is `master`, so it has never run.                 |
 | [ ]  | AP-07 | Medium   | [AP-07-route-validation.md](./AP-07-route-validation.md)             | Bad input causes 500 errors, and some routes create rooms by accident.              |
 | [ ]  | AP-08 | Low      | [AP-08-database-access.md](./AP-08-database-access.md)               | Each request opens a new connection, and listing rooms scans every one ever made.   |
 | [ ]  | AP-09 | Low      | [AP-09-unused-code.md](./AP-09-unused-code.md)                       | Old composables, packages and references remain from the migration.                 |

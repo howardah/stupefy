@@ -5,7 +5,7 @@ import { createPlayerToken, hashToken } from "./auth/credentials";
 import { createCommandTestGame, findPlayer } from "./gameplay/test-helpers";
 import { conflictRoom } from "./request-error";
 import type { RoomError } from "./room-error";
-import { applyToLatest } from "./stupefyDB";
+import { applyToLatest, viewLatest } from "./stupefyDB";
 import type { CharacterCard, GameState } from "./types";
 
 const HIDDEN = { revealAll: false };
@@ -32,6 +32,37 @@ function setUp(prepare: (game: GameState) => void = () => {}) {
     stored: () => fake.current() as unknown as GameState,
   };
 }
+
+describe("checking in", () => {
+  test("loading the game records the player without counting as a move", async () => {
+    const { collection, game, seat, stored } = setUp();
+    const view = await viewLatest(collection, seat(22), HIDDEN);
+
+    expect(stored().lastSeen?.["22"]).toBeGreaterThan(0);
+    expect(stored().last_updated).toBe(game.last_updated);
+    expect(view.lastSeen).toBeUndefined();
+  });
+
+  test("an absent player is reported, can be skipped, and is welcome back", async () => {
+    const { collection, seat, stored } = setUp((draft) => {
+      draft.turn = 22;
+      draft.lastSeen = { "11": Date.now(), "22": 1, "33": Date.now() };
+    });
+    expect((await viewLatest(collection, seat(11), HIDDEN)).awayPlayers).toEqual([22]);
+
+    await applyToLatest(collection, seat(11), { type: "skip-absent", playerId: 22 }, HIDDEN);
+    expect(stored().turn).toBe(33);
+    expect((await viewLatest(collection, seat(22), HIDDEN)).awayPlayers).toEqual([]);
+  });
+
+  test("a finished game can still be read", async () => {
+    const { collection, seat } = setUp((draft) => {
+      draft.status = "finished";
+      draft.outcome = { side: "ministry", winners: [11, 33] };
+    });
+    expect((await viewLatest(collection, seat(22), HIDDEN)).outcome?.side).toBe("ministry");
+  });
+});
 
 describe("saving moves", () => {
   test("two draws sent at once give two cards", async () => {

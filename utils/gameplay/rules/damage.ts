@@ -27,7 +27,7 @@ function applyDamage(
     return false;
   }
 
-  character.health -= amount;
+  character.health = Math.max(0, character.health - amount);
 
   if (hasPower(target, "arthur_weasley")) {
     const [drawnCard] = drawCardsForPlayer(state, target, 1);

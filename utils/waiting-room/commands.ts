@@ -31,6 +31,8 @@ interface EntryResult {
 const WELCOME_MESSAGE =
   "Once everyone has joined the room, each player can click Ready. The game launches automatically once everyone is ready.";
 
+const REMATCH_MESSAGE = "The last game is over. Click Ready to play again.";
+
 type Client = Parameters<Parameters<typeof withClient>[0]>[0];
 
 function requireSeat(room: WaitingRoomState | null, session: PlayerSession): WaitingRoomState {
@@ -224,6 +226,37 @@ async function startWaitRoomGame(session: PlayerSession): Promise<GameState> {
   });
 }
 
+/** Reopens the waiting room after a finished game, keeping everyone's seat. */
+async function reopenWaitRoom(session: PlayerSession) {
+  return withClient(async (client) => {
+    const saved = await updateWaitingRoom(client, session.room, async (current) => {
+      const room = requireSeat(current, session);
+      // Another player already chose to play again.
+      if (isWaitingRoomAvailable(room)) return room;
+
+      const game = await readGameRoom(client, session.room);
+      if (game && isGameRoomActive(game)) {
+        throw new RoomError(409, "This game is still being played.");
+      }
+
+      const now = Date.now();
+      return {
+        ...room,
+        active: {},
+        activeUpdatedAt: {},
+        chat: [...room.chat, { player: SYSTEM_PLAYER_ID, text: REMATCH_MESSAGE, time: now }],
+        expiresAt: undefined,
+        gameRoomKey: undefined,
+        last_updated: now,
+        ready: {},
+        startedAt: undefined,
+        status: "waiting",
+      };
+    });
+    return toPublicRoom(saved);
+  });
+}
+
 export {
   addChat,
   joinWaitRoom,
@@ -231,6 +264,7 @@ export {
   makeWaitRoom,
   removeAbsentPlayer,
   removeActiveSession,
+  reopenWaitRoom,
   startWaitRoomGame,
   updateActive,
   updateReadyStatus,

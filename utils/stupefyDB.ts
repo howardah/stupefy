@@ -1,13 +1,14 @@
 import type { Collection, MongoClient } from "mongodb";
 import type { GameCommandResponse, GameState } from "./types";
 import { assertPlayer, type PlayerSession } from "./auth/player-session";
+import { getAwayPlayers } from "./gameplay/absence";
 import { applyCommand } from "./gameplay/commands/apply";
 import type { CommandResult, GameplayCommand } from "./gameplay/commands/types";
 import { createPlayerView } from "./gameplay/player-view";
 import { createMongoClient } from "./mongo-client";
 import { parseGameState } from "./parsers";
 import { RoomError } from "./room-error";
-import { applyGameRoomLifecycle, isGameRoomActive } from "./room-lifecycle";
+import { applyGameRoomLifecycle } from "./room-lifecycle";
 import { normalizeRoomKey } from "./room";
 
 interface ViewOptions {
@@ -15,6 +16,7 @@ interface ViewOptions {
 }
 
 const MAX_WRITE_ATTEMPTS = 5;
+const SEEN_INTERVAL_MS = 10_000;
 
 async function withGame<T>(
   room: string,
@@ -37,7 +39,7 @@ async function readGameFor(
   const parsed = parseGameState(await collection.findOne({ _id: 0 }));
   const game = parsed ? applyGameRoomLifecycle(parsed) : null;
 
-  if (!game || !isGameRoomActive(game)) {
+  if (!game || game.status === "archived") {
     throw new RoomError(404, "This game could not be found.");
   }
 
@@ -45,10 +47,32 @@ async function readGameFor(
   return game;
 }
 
+/** Notes that a player is still here. Leaves `last_updated` alone, because the game did not change. */
+async function recordSeen(
+  collection: Collection<GameState>,
+  game: GameState,
+  playerId: number,
+): Promise<GameState> {
+  const now = Date.now();
+  if (now - (game.lastSeen?.[playerId] ?? 0) < SEEN_INTERVAL_MS) return game;
+
+  await collection.updateOne({ _id: 0 }, { $set: { [`lastSeen.${playerId}`]: now } });
+  return { ...game, lastSeen: { ...game.lastSeen, [playerId]: now } };
+}
+
+/** Reads the game for one player, which also counts as that player checking in. */
+async function viewLatest(
+  collection: Collection<GameState>,
+  session: PlayerSession,
+  options: ViewOptions,
+): Promise<GameState> {
+  const game = await readGameFor(collection, session);
+  const seen = await recordSeen(collection, game, session.playerId);
+  return createPlayerView(seen, session.playerId, options);
+}
+
 async function getPlayerGame(session: PlayerSession, options: ViewOptions): Promise<GameState> {
-  return withGame(session.room, async (collection) =>
-    createPlayerView(await readGameFor(collection, session), session.playerId, options),
-  );
+  return withGame(session.room, (collection) => viewLatest(collection, session, options));
 }
 
 /** Saves only over the version the command was applied to. Returns false when someone got in first. */
@@ -79,12 +103,18 @@ async function applyToLatest(
 
   for (let attempt = 0; attempt < MAX_WRITE_ATTEMPTS; attempt += 1) {
     const current = await readGameFor(collection, session);
-    const result = applyCommand(current, session.playerId, command);
+    const awayPlayers = getAwayPlayers(current);
+    const result = applyCommand({ ...current, awayPlayers }, session.playerId, command);
     if (!result.applied) return respond(result);
 
     // Always moves forward, so two saves in the same millisecond still get different versions.
     const last_updated = Math.max(Date.now(), (current.last_updated ?? 0) + 1);
-    const next = applyGameRoomLifecycle({ ...result.state, expiresAt: undefined, last_updated });
+    const next = applyGameRoomLifecycle({
+      ...result.state,
+      expiresAt: undefined,
+      lastSeen: { ...current.lastSeen, [session.playerId]: Date.now() },
+      last_updated,
+    });
     if (await saveResult(collection, current, next)) return respond({ ...result, state: next });
   }
 
@@ -104,4 +134,4 @@ async function runPlayerCommand(
   );
 }
 
-export { applyToLatest, getPlayerGame, runPlayerCommand };
+export { applyToLatest, getPlayerGame, runPlayerCommand, viewLatest };

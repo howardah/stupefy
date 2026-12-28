@@ -23,9 +23,8 @@ export function parseCommand(value: unknown): GameplayCommand | null {
   const input = value as Fields;
 
   switch (input.type) {
-    case "dismiss":
     case "end-turn":
-      return { type: input.type };
+      return { type: "end-turn" };
     case "apparate":
       return isId(input.index) ? { type: "apparate", index: input.index } : null;
     case "character":
@@ -46,6 +45,8 @@ export function parseCommand(value: unknown): GameplayCommand | null {
         : null;
     case "power":
       return typeof input.power === "string" ? { type: "power", power: input.power } : null;
+    case "skip-absent":
+      return isId(input.playerId) ? { type: "skip-absent", playerId: input.playerId } : null;
     case "table":
       return isCardSlot(input.cardId) ? { type: "table", cardId: input.cardId } : null;
     case "tableau":

@@ -191,6 +191,8 @@ export interface CharacterCard {
   health: number;
   maxHealth: number;
   power: CardPower;
+  /** Harry's power has already saved this character since their last turn began. */
+  wasSpared?: boolean;
 }
 
 export type PlayerCharacterState = CharacterCard | CharacterCard[];
@@ -216,7 +218,8 @@ export interface DeckState {
 export interface TurnCycle {
   action: TurnActionName;
   cards: GameCard[];
-  felix: PlayerState[];
+  /** Ids of the players a Felix-fortified Stupefy is aimed at. */
+  felix: number[];
   draw: number;
   hotseat: number;
   phase: TurnCyclePhase;
@@ -238,7 +241,7 @@ export interface TurnCycleResumeState {
 
 export type RealtimeTransportStrategy = "polling";
 
-export type GameRoomStatus = "active" | "archived";
+export type GameRoomStatus = "active" | "archived" | "finished";
 export type WaitingRoomStatus = "waiting" | "in-game" | "archived";
 
 export type RealtimeRoomStatus =
@@ -301,7 +304,6 @@ export interface PopupOption {
 }
 
 export interface PopupState {
-  canDismiss?: boolean;
   hint?: string;
   isBystander?: boolean;
   message: string;
@@ -320,14 +322,33 @@ export interface GameEvent {
   [key: GameEventBystanderKey]: PopupState | undefined;
 }
 
+/** A result everyone can read back later. The stored entry also keeps the wording for its targets. */
+export interface GameLogEntry {
+  id: number;
+  message: string;
+  targetMessage?: string;
+  targets?: number[];
+}
+
+export interface GameOutcome {
+  side: "death eaters" | "ministry" | "werewolf";
+  winners: number[];
+}
+
 export interface GameState {
   _id?: number;
   archivedAt?: number;
+  /** Worked out by the server for each response, never stored. */
+  awayPlayers?: number[];
   createdAt?: number;
   deadPlayers?: number[];
   deck: DeckState;
   events?: GameEvent[];
   expiresAt?: number;
+  /** When each player's browser last asked for the game. Never leaves the server. */
+  lastSeen?: Record<string, number>;
+  log?: GameLogEntry[];
+  outcome?: GameOutcome;
   table?: GameCard[];
   players: PlayerState[];
   sourceWaitingRoom?: string;
@@ -359,9 +380,12 @@ export interface PlayQuery {
 export interface BoardViewState {
   actions: PopupState;
   alerts: string[];
+  awayPlayers: number[];
   deadPlayers: number[];
   deck: DeckState;
   events: GameEvent[];
+  log: GameLogEntry[];
+  outcome?: GameOutcome;
   playerId: number;
   playerRoom: string;
   players: PlayerState[];
@@ -374,7 +398,6 @@ export interface BoardViewState {
 }
 
 export interface BoardAlert {
-  id: string;
   message: string;
   tone?: "error" | "info" | "warning";
 }

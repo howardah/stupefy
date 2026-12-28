@@ -15,7 +15,7 @@ function secretGame() {
     ...game.turnCycle,
     action: "felix",
     cards: [secret],
-    felix: [structuredClone(bea)],
+    felix: [33],
     id22: { cards: [secret], choice: "SECRET" },
     phase: "felix",
   };
@@ -90,7 +90,7 @@ describe("createPlayerView", () => {
       [11, { type: "hand", cardIndex: 0, playerId: 22 }],
     );
 
-    expect(JSON.stringify(createPlayerView(state, 22).events)).toContain("Expelliarmus");
+    expect(JSON.stringify(createPlayerView(state, 22).log)).toContain("Expelliarmus");
     expect(JSON.stringify(createPlayerView(state, 33))).not.toContain("xpelliarmus");
   });
 

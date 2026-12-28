@@ -1,10 +1,11 @@
 import type { BoardViewState, GameEvent, GameEventBystanderKey } from "../../types";
 import { toTurnActionName } from "../../types";
-import { cardIndex, cardsIndexName, getPrimaryCharacter } from "../core";
+import { cardsIndexName, getPrimaryCharacter } from "../core";
 import { createResolutionEvent } from "../events";
 import { cycleCleanse, incrementTurn } from "../turn-cycle";
 import { applyDamage } from "./damage";
 import { applyAdvancedDeaths, resolveDeathChoice } from "./death";
+import { handleFelixChoice } from "./felix";
 import {
   checkTopCardForHouses,
   clearCurrentEvent,
@@ -172,74 +173,6 @@ function handleWizardsDuelChoice(
     "subtle",
   );
   state.events.push(duelEvent);
-  return { handled: true };
-}
-
-function handleFelixChoice(
-  state: BoardViewState,
-  action: string,
-  pushAlert: PushAlert,
-): RuleResult {
-  const instigator = state.players.find((player) => player.id === state.turn);
-  if (!instigator) {
-    return { handled: false };
-  }
-
-  if (action === "cancel") {
-    clearCurrentEvent(state);
-    state.turnCycle.phase = "selected";
-    state.turnCycle.felix = [];
-    return { handled: true };
-  }
-
-  if (action !== "shoot") {
-    return { handled: false };
-  }
-
-  if (state.turnCycle.felix.length === 0) {
-    pushAlert("Choose at least one player before using Felix Felicis.", "warning");
-    return { handled: true };
-  }
-
-  const deck = cloneDeckState(state);
-  const targets =
-    state.turnCycle.felix.length === 2
-      ? [state.turnCycle.felix[0], state.turnCycle.felix[1]]
-      : [state.turnCycle.felix[0], state.turnCycle.felix[0]];
-
-  for (const target of targets) {
-    if (target && getPrimaryCharacter(target)) {
-      applyDamage(state, target, 1, { attacker: instigator, source: "stupefy" });
-    }
-  }
-
-  for (const selectedCard of state.turnCycle.cards) {
-    const handIndex = cardIndex(instigator.hand, selectedCard);
-    if (handIndex === -1) {
-      continue;
-    }
-
-    const [discardedCard] = instigator.hand.splice(handIndex, 1);
-    if (discardedCard && discardedCard.name !== "felix_felicis") {
-      deck.serveCard(discardedCard);
-    }
-  }
-
-  clearCurrentEvent(state);
-  applyAdvancedDeaths(state);
-  state.deck = deck;
-  state.events.unshift(
-    createResolutionEvent(
-      state.turnCycle.felix.length === 2
-        ? `${getPrimaryCharacter(state.turnCycle.felix[0]!)?.shortName || ""} and ${getPrimaryCharacter(state.turnCycle.felix[1]!)?.shortName || ""} were both shot by Felix-fortified Stupefy.`
-        : `${getPrimaryCharacter(state.turnCycle.felix[0]!)?.shortName || ""} was shot by Felix-fortified Stupefy.`,
-      [instigator.id],
-      state.turnCycle.felix.length === 2
-        ? `${getPrimaryCharacter(state.turnCycle.felix[0]!)?.shortName || ""} and ${getPrimaryCharacter(state.turnCycle.felix[1]!)?.shortName || ""} were both shot by ${getPrimaryCharacter(instigator)?.shortName || instigator.name}'s Felix-fortified Stupefy.`
-        : `${getPrimaryCharacter(state.turnCycle.felix[0]!)?.shortName || ""} was shot by ${getPrimaryCharacter(instigator)?.shortName || instigator.name}'s Felix-fortified Stupefy.`,
-    ),
-  );
-  state.turnCycle = cycleCleanse(state.turnCycle, state.players, state.turn);
   return { handled: true };
 }
 

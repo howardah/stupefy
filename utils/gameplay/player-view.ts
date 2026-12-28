@@ -8,6 +8,8 @@ import type {
   TurnCycle,
   TurnCyclePlayerKey,
 } from "../types";
+import { getAwayPlayers } from "./absence";
+import { viewLog } from "./log";
 
 interface ViewOptions {
   /** Debug mode only: skips redaction so every hand, role and the deck are open. */
@@ -23,6 +25,7 @@ function canSeeRole(state: GameState, player: PlayerState, viewerId: number): bo
   return (
     player.id === viewerId ||
     player.role === "minister" ||
+    Boolean(state.outcome) ||
     Boolean(state.deadPlayers?.includes(player.id))
   );
 }
@@ -70,7 +73,7 @@ function viewTurnCycle(state: GameState, viewerId: number): TurnCycle {
       ? turnCycle.cards
       : turnCycle.cards.filter((card) => activeTableau.some((entry) => entry.id === card.id)),
     draw: turnCycle.draw,
-    felix: isActive ? turnCycle.felix.map((player) => viewPlayer(state, player, viewerId)) : [],
+    felix: isActive ? turnCycle.felix : [],
     hotseat: turnCycle.hotseat,
     phase: !isActive && isChoosing ? "selected" : turnCycle.phase,
     shots: turnCycle.shots,
@@ -97,8 +100,11 @@ export function createPlayerView(
   { revealAll = false }: ViewOptions = {},
 ): GameState {
   const shared = {
+    awayPlayers: getAwayPlayers(state),
     deadPlayers: state.deadPlayers ?? [],
     last_updated: state.last_updated,
+    log: viewLog(state.log ?? [], viewerId),
+    outcome: state.outcome,
     status: state.status,
     table: state.table ?? [],
     turn: state.turn,

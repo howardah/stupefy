@@ -73,7 +73,7 @@ describe("death handling", () => {
     expect(result.handled).toBe(true);
     expect(state.deadPlayers).not.toContain(22);
     expect(targetCharacter.health).toBe(1);
-    expect((targetCharacter as { end?: { deaths?: number } }).end?.deaths).toBe(1);
+    expect(targetCharacter.wasSpared).toBe(true);
   });
 
   test("the deathly hallows protect the last life point", () => {

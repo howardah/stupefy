@@ -200,7 +200,7 @@ function restoreTurnCycleAfterDeath(state: BoardViewState) {
 
 function summarizeDamagedPlayers(state: BoardViewState, prefix: string) {
   const damaged = state.players
-    .filter((player) => ensureReactionState(state, player.id).choice === "takeHit")
+    .filter((player) => state.turnCycle[`id${player.id}`]?.choice === "takeHit")
     .map((player) => getPrimaryCharacter(player)?.shortName || player.name);
 
   if (damaged.length === 0) {
@@ -229,25 +229,17 @@ function finishEventForPlayer(
     return;
   }
 
-  if (event.target.length > 1) {
-    event.target = event.target.filter((target) => target !== state.playerId);
+  event.target = event.target.filter((target) => target !== state.playerId);
+  if (event.target.length > 0) {
+    return;
+  }
 
-    if (event.target.length > 0) {
-      return;
-    }
-
-    clearCurrentEvent(state);
-
-    if (multiTargetPrefix) {
-      const summary = summarizeDamagedPlayers(state, multiTargetPrefix);
-      state.events.unshift(createResolutionEvent(summary, [state.playerId], summary));
-    }
-  } else {
-    clearCurrentEvent(state);
-
-    if (resolutionEvent) {
-      state.events.unshift(resolutionEvent);
-    }
+  clearCurrentEvent(state);
+  if (multiTargetPrefix) {
+    const summary = summarizeDamagedPlayers(state, multiTargetPrefix);
+    state.events.unshift(createResolutionEvent(summary, [state.playerId], summary));
+  } else if (resolutionEvent) {
+    state.events.unshift(resolutionEvent);
   }
 
   state.turnCycle = cycleCleanse(state.turnCycle, state.players, state.turn);

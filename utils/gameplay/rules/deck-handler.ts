@@ -7,16 +7,11 @@ import {
   clearCurrentEvent,
   cloneDeckState,
   determineHouse,
-  type PushAlert,
   type RuleResult,
   viewerPlayer,
 } from "./shared";
 
-function handleRuleDeckClick(
-  state: BoardViewState,
-  pile: "draw" | "discard",
-  pushAlert: PushAlert,
-): RuleResult {
+function handleRuleDeckClick(state: BoardViewState, pile: "draw" | "discard"): RuleResult {
   if (pile === "discard" && state.turnCycle.phase === "selected") {
     state.events.push({
       popup: {
@@ -77,7 +72,6 @@ function handleRuleDeckClick(
       ),
     );
     state.turnCycle.phase = "stuck-in-azkaban";
-    pushAlert("You failed to escape Azkaban and have lost this turn.", "warning");
     return { handled: true };
   }
 

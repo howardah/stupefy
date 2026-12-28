@@ -10,6 +10,7 @@ import {
   discardCards,
   ensureReactionState,
   getCurrentEvent,
+  getPlayerById,
   maybeRewardHermione,
   maybeTriggerLockhart,
   type PushAlert,
@@ -62,7 +63,8 @@ function resolveProtectionChoice(
   switch (action) {
     case "takeHit": {
       applyDamage(state, player, 1, {
-        attacker: event.instigator as typeof player | undefined,
+        // Events keep a copy of the attacker, so take the real one: Draco steals from their hand.
+        attacker: event.instigator && getPlayerById(state, event.instigator.id),
         source: state.turnCycle.action,
       });
       return true;
@@ -128,7 +130,6 @@ function resolveProtectionChoice(
       state.deck = result.deck;
 
       if (result.gotIt) {
-        pushAlert(`Hooray! You drew a ${result.house}, and the spell missed.`, "info");
         return true;
       }
 

@@ -6,12 +6,13 @@ export type GameplayCommand =
   | { type: "character"; playerId: number }
   | { type: "choose-character"; fileName: string }
   | { type: "deck"; pile: "draw" | "discard" }
-  | { type: "dismiss" }
   | { type: "end-turn" }
   /** `cardId` picks from the player's own hand, `cardIndex` from a hand they cannot see. */
   | { type: "hand"; cardId?: number; cardIndex?: number; playerId: number }
   | { type: "popup"; action: string; index: number }
   | { type: "power"; power: string }
+  /** Answers for a disconnected player, so the others can play on. */
+  | { type: "skip-absent"; playerId: number }
   /** `cardId: null` is the empty slot. */
   | { type: "table"; cardId: number | null }
   | { type: "tableau"; cardId: number | null; playerId: number };

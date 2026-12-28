@@ -95,7 +95,7 @@ export function getAvailableTargets(
   if (state.turn === state.playerId) {
     if (turnCycle.phase === "initial" || turnCycle.phase === "stuck-in-azkaban") {
       targets.push("my-hand", "my-tableau");
-      if (turnCycle.draw > 0) targets.push("draw");
+      if (turnCycle.phase === "initial" && turnCycle.draw > 0) targets.push("draw");
       return targets;
     }
 

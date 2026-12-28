@@ -28,16 +28,13 @@ CI watches `main`, but the branch is `master`, so it has never run.
 
 ## Acceptance criteria
 
-- [ ] CI runs on pull requests to `master` and passes.
-- [ ] The check is required before merging.
+- [x] CI runs on pull requests to `master` and passes.
+- [x] The check is required before merging.
 
-## Remaining steps
+## Result
 
-The workflow file is fixed: it targets `master`, pins Bun, passes the format check and also builds the app. Two steps have to happen on GitHub:
-
-- Open a pull request to `master` and confirm the `test` job passes.
-- Make `test` a required status check on `master`.
+The `test` job passed on [pull request 15](https://github.com/howardah/stupefy/pull/15), its first run, and is now a required check on `master`. Repository admins can still bypass it.
 
 ## Issue Status
 
-Open
+Closed

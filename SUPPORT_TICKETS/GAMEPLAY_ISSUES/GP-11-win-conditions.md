@@ -29,10 +29,14 @@ Games never end: there is no win check, role reveal or summary.
 
 ## Acceptance criteria
 
-- [ ] Every role's win condition has tests, including simultaneous deaths.
-- [ ] All clients see the same result and no further moves are accepted.
-- [ ] The room can be reused straight away.
+- [x] Every role's win condition has tests, including simultaneous deaths.
+- [x] All clients see the same result and no further moves are accepted.
+- [x] The room can be reused straight away.
+
+## Result
+
+The rules agreed for this ticket are in [`docs/game-rules.md`](../../docs/game-rules.md).
 
 ## Issue Status
 
-Open
+Closed

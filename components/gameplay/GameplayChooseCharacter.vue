@@ -7,18 +7,19 @@ defineProps<{
 
 const emit = defineEmits<{
   choose: [character: CharacterCard];
+  refresh: [];
 }>();
 
 function roleSentence(role: PlayerState["role"]) {
   switch (role) {
     case "minister":
-      return "Lead the Ministry team and stay alive while your side defeats the Death Eaters.";
+      return "Stay alive and kill all the Death Eaters and Werewolves.";
     case "auror":
-      return "Protect the Minister and help your side defeat the Death Eaters.";
+      return "Protect the Minister and kill all the Death Eaters and Werewolves.";
     case "death eater":
-      return "Work with your allies to bring down the Ministry and take control of the table.";
+      return "Kill the Minister of Magic.";
     case "werewolf":
-      return "You are on your own. Survive the chaos and outlast everyone else.";
+      return "You are on your own. Kill all the other players.";
     default:
       return "Choose the character that best fits your opening plan.";
   }
@@ -32,8 +33,28 @@ function roleSentence(role: PlayerState["role"]) {
     <UCard class="stu-panel stu-panel-solid m-auto w-fit min-w-0 max-w-full">
       <template #header>
         <div class="space-y-2">
-          <div class="text-xs uppercase tracking-[0.22em] text-[rgba(33,22,15,0.55)]">
-            Choose Character
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs uppercase tracking-[0.22em] text-[rgba(33,22,15,0.55)]">
+              Choose Character
+            </div>
+            <div class="flex gap-2">
+              <UButton
+                color="neutral"
+                variant="ghost"
+                size="sm"
+                icon="i-lucide-refresh-cw"
+                label="Refresh"
+                @click="emit('refresh')"
+              />
+              <UButton
+                to="/"
+                color="neutral"
+                variant="soft"
+                size="sm"
+                icon="i-lucide-arrow-left"
+                label="Leave table"
+              />
+            </div>
           </div>
           <h2 class="text-2xl font-semibold">{{ player.name }}, choose your character</h2>
           <p class="max-w-3xl text-sm text-[rgba(33,22,15,0.7)]">

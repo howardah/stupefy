@@ -124,11 +124,7 @@ function applyFinalDeathConsequences(state: BoardViewState, player: PlayerState)
 
 /** Spares a dying player through Butterbeer or Harry's power, if either applies. */
 function trySelfRescue(state: BoardViewState, player: PlayerState): boolean {
-  const character = getPrimaryCharacter(player) as
-    | (NonNullable<ReturnType<typeof getPrimaryCharacter>> & {
-        end?: { deaths?: number; killer?: number };
-      })
-    | null;
+  const character = getPrimaryCharacter(player);
 
   const butterbeerIndex = cardsIndexName(player.hand, "butterbeer");
   if (butterbeerIndex !== -1) {
@@ -150,13 +146,16 @@ function trySelfRescue(state: BoardViewState, player: PlayerState): boolean {
     return true;
   }
 
-  if (
-    player.power.includes("harry_potter") &&
-    character &&
-    (!character.end || character.end.deaths === 0)
-  ) {
-    character.end = { deaths: 1, killer: state.turn };
+  if (player.power.includes("harry_potter") && character && !character.wasSpared) {
+    character.wasSpared = true;
     character.health += 1;
+    state.events.push(
+      createResolutionEvent(
+        "Harry's power spared you from death. It will not save you again until your next turn.",
+        [player.id],
+        `${character.shortName || player.name} was spared from death by Harry Potter's power.`,
+      ),
+    );
     return true;
   }
 

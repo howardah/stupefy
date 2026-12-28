@@ -30,11 +30,15 @@ Felix announces a hit but nobody loses health.
 
 ## Acceptance criteria
 
-- [ ] One target loses 2 health; two targets lose 1 each.
-- [ ] A double hit on a player with 1 health kills them.
-- [ ] Tests clone the board between choosing and firing, as the app does.
-- [ ] The intended destination of the Felix card is documented and tested.
+- [x] One target loses 2 health; two targets lose 1 each.
+- [x] A double hit on a player with 1 health kills them.
+- [x] Tests clone the board between choosing and firing, as the app does.
+- [x] The intended destination of the Felix card is documented and tested.
+
+## Result
+
+The rules agreed for this ticket are in [`docs/game-rules.md`](../../docs/game-rules.md).
 
 ## Issue Status
 
-Open
+Closed

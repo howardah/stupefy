@@ -107,9 +107,11 @@ function discardSelectedCards(state: BoardViewState, pushAlert: PushAlert): bool
   }
 
   const deck = cloneDeckState(state);
+  const isStuck = state.turnCycle.phase === "selected-stuck-in-azkaban";
   discardCards(player, deck, state.turnCycle.cards);
   state.deck = deck;
   state.turnCycle = cycleCleanse(state.turnCycle, state.players, state.turn);
+  if (isStuck) state.turnCycle.phase = "stuck-in-azkaban";
   return true;
 }
 

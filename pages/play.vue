@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { useBoardAlerts } from "~/composables/gameplay/useBoardAlerts";
 import { useBoardController } from "~/composables/gameplay/useBoardController";
+import { useGameLog } from "~/composables/gameplay/useGameLog";
 import { usePlayRoomSync } from "~/composables/gameplay/usePlayRoomSync";
 import { usePlayStatusItems } from "~/composables/gameplay/usePlayStatusItems";
+import { useRematch } from "~/composables/gameplay/useRematch";
 import { useRoomState } from "~/composables/gameplay/useRoomState";
 import { useTurnCycle } from "~/composables/gameplay/useTurnCycle";
 import { requestErrorMessage } from "~/utils/request-error";
@@ -32,7 +34,9 @@ const loadError = computed(() =>
   requestErrorMessage(error.value, "The game could not be loaded. Try again."),
 );
 
-const { alerts, clearAlerts, pushAlert, removeAlert } = useBoardAlerts();
+const { announce, pushAlert } = useBoardAlerts();
+const { logEntries } = useGameLog(roomState, announce);
+const { isReopening, playAgain } = useRematch({ api, playQuery, pushAlert });
 const { boardState, isDebugMode, toggleCards } = useRoomState({ playQuery, roomState });
 const { realtimeRoom, reloadRoom, sendCommand } = usePlayRoomSync({
   api,
@@ -41,12 +45,12 @@ const { realtimeRoom, reloadRoom, sendCommand } = usePlayRoomSync({
   roomState,
 });
 const {
+  absentPlayers,
   actions,
   availableTargets,
   canEndTurn,
   chooseAction,
   chooseCharacter,
-  clearResolutionAction,
   endTurn,
   handleApparate,
   handleCharacterClick,
@@ -56,7 +60,9 @@ const {
   handleTableauClick,
   orderedPlayers,
   powerActions,
+  skipAbsent,
   usePowerAction,
+  waitingFor,
 } = useBoardController(boardState, sendCommand);
 const { currentPlayer, nextTurn } = useTurnCycle(boardState);
 const { statusItems } = usePlayStatusItems({
@@ -67,11 +73,6 @@ const { statusItems } = usePlayStatusItems({
 });
 const realtimeStatus = computed(() => realtimeRoom.status.value);
 const realtimeErrorMessage = computed(() => realtimeRoom.errorMessage.value);
-
-function resetBoard() {
-  clearAlerts();
-  void reloadRoom();
-}
 </script>
 
 <template>
@@ -155,30 +156,41 @@ function resetBoard() {
         </span>
       </div>
 
+      <GameplayOutcome
+        v-if="boardState.outcome"
+        :dead-players="boardState.deadPlayers"
+        :is-reopening="isReopening"
+        :outcome="boardState.outcome"
+        :player-id="playQuery.id"
+        :players="orderedPlayers"
+        @play-again="playAgain"
+      />
+
       <GameplayBoard
+        :absent-players="absentPlayers"
         :actions="actions"
-        :alerts="alerts"
         :board-state="boardState"
         :can-end-turn="canEndTurn"
         :current-player="currentPlayer"
         :is-debug-mode="isDebugMode"
+        :log-entries="logEntries"
         :next-turn="nextTurn"
         :ordered-players="orderedPlayers"
         :power-actions="powerActions"
         :room-name="playQuery.room"
         :targets="availableTargets"
+        :waiting-for="waitingFor"
         @choose-action="chooseAction"
         @choose-character="chooseCharacter"
-        @clear-action="clearResolutionAction"
         @click-apparate="handleApparate"
         @click-character="handleCharacterClick"
         @click-deck-pile="handleDeckClick"
         @click-hand="handleHandClick"
         @click-table="handleTableClick"
         @click-tableau="handleTableauClick"
-        @close-alert="removeAlert"
         @end-turn="endTurn"
-        @reset-board="resetBoard"
+        @reset-board="reloadRoom"
+        @skip-absent="skipAbsent"
         @toggle-cards="toggleCards"
         @use-power-action="usePowerAction"
       />

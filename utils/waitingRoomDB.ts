@@ -5,6 +5,7 @@ export {
   makeWaitRoom,
   removeAbsentPlayer,
   removeActiveSession,
+  reopenWaitRoom,
   startWaitRoomGame,
   updateActive,
   updateReadyStatus,

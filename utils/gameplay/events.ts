@@ -45,39 +45,18 @@ function getPromptHint(event: GameEvent): string {
   }
 }
 
+/** The open prompt as this player should see it. Results are not prompts; they go to the log. */
 export function getPopupState(events: GameEvent[] | undefined, playerId: number): PopupState {
-  if (events?.[0]) {
-    const firstEvent = events[0];
+  const event = events?.find((entry) => !isResolutionEvent(entry));
+  if (!event) return { message: "", options: [] };
 
-    if (firstEvent.target.includes(playerId) && firstEvent.popup) {
-      return {
-        ...firstEvent.popup,
-        canDismiss: isResolutionEvent(firstEvent),
-        hint: isResolutionEvent(firstEvent) ? undefined : getPromptHint(firstEvent),
-        isBystander: false,
-      };
-    }
-
-    const bystanderKey: GameEventBystanderKey = `bystanders-${playerId}`;
-    const bystanderPopup = firstEvent[bystanderKey];
-    if (bystanderPopup && typeof bystanderPopup === "object") {
-      return {
-        ...bystanderPopup,
-        canDismiss: false,
-        isBystander: true,
-      };
-    }
-
-    if (firstEvent.bystanders) {
-      return {
-        ...firstEvent.bystanders,
-        canDismiss: false,
-        isBystander: true,
-      };
-    }
+  if (event.target.includes(playerId) && event.popup) {
+    return { ...event.popup, hint: getPromptHint(event), isBystander: false };
   }
 
-  return { canDismiss: true, message: "", options: [] };
+  const bystanderKey: GameEventBystanderKey = `bystanders-${playerId}`;
+  const popup = event[bystanderKey] ?? event.bystanders;
+  return popup ? { ...popup, isBystander: true } : { message: "", options: [] };
 }
 
 export function createResolutionEvent(

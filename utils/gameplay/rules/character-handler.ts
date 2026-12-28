@@ -52,16 +52,15 @@ function handleRuleCharacterClick(
 
   switch (state.turnCycle.action) {
     case "butterbeer": {
-      const discarded = discardSelected(state);
-
-      if (!discarded) {
-        return { handled: false };
-      }
-
       const character = getPrimaryCharacter(targetPlayer);
       if (!character || character.health >= character.maxHealth) {
         pushAlert("This player is already at max health.", "info");
         return { handled: true };
+      }
+
+      const discarded = discardSelected(state);
+      if (!discarded) {
+        return { handled: false };
       }
 
       character.health += 1;

@@ -20,6 +20,8 @@ const attacks: Record<string, { card: string; start: GameplayCommand; targets: n
 function attackedGame(kind: string): GameState {
   const { card, start } = attacks[kind]!;
   const game = createCommandTestGame();
+  // Without roles nobody can win, so these games carry on after a death.
+  for (const player of game.players) player.role = undefined;
   findPlayer(game, 11).hand = [testCard(90, card)];
   Object.assign(findPlayer(game, VICTIM).character, { health: 1 });
   findPlayer(game, VICTIM).hand = [testCard(91, "accio"), testCard(92, "accio")];
@@ -29,11 +31,7 @@ function attackedGame(kind: string): GameState {
 /** Everyone still targeted answers the attack; nobody may be asked twice. */
 function answerRest(kind: string, state: GameState): GameState {
   const others = attacks[kind]!.targets.filter((id) => id !== VICTIM);
-  let next = state;
-  while (isResolutionEvent(next.events?.[0]) && others.length > 0) {
-    next = play(next, [Number(next.events![0]!.target[0]), { type: "dismiss" }]).state;
-  }
-  return play(next, ...others.map((id): Step => [id, takeHit])).state;
+  return play(state, ...others.map((id): Step => [id, takeHit])).state;
 }
 
 function openPrompts(state: GameState) {
@@ -159,6 +157,7 @@ describe("dead players and turns", () => {
 
   test("Three Broomsticks heals the living and never the dead", () => {
     const game = createCommandTestGame();
+    for (const player of game.players) player.role = undefined;
     findPlayer(game, 11).hand = [testCard(93, "three_broomsticks")];
     Object.assign(findPlayer(game, 22).character, { health: 0 });
     game.deadPlayers = [22];

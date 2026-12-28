@@ -50,6 +50,7 @@ export function useDatabaseApi() {
       request<PublicWaitingRoom>("/database/wait/active/", { body, method: "DELETE" }),
     removePlayer: (body: Seat & { targetId: number }) =>
       post<PublicWaitingRoom>("/database/wait/remove/", body),
+    reopenRoom: (body: Seat) => post<PublicWaitingRoom>("/database/wait/rematch/", body),
     sendCommand: (body: Seat & { command: GameplayCommand }) =>
       post<GameCommandResponse>("/database/players/command/", body),
     setReady: (body: Seat & { ready: boolean }) =>

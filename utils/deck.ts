@@ -1,3 +1,5 @@
+import { shuffle } from "./shuffle";
+
 export default class Deck<T> {
   cards: T[];
   discards: T[];
@@ -30,16 +32,7 @@ export default class Deck<T> {
   }
 
   shuffle(): void {
-    const toShuffle = [...this.cards, ...this.discards];
-
-    for (let i = toShuffle.length - 1; i > 0; i -= 1) {
-      const j = Math.floor(Math.random() * i);
-      const temp = toShuffle[i]!;
-      toShuffle[i] = toShuffle[j]!;
-      toShuffle[j] = temp;
-    }
-
-    this.cards = toShuffle;
+    this.cards = shuffle([...this.cards, ...this.discards]);
     this.discards = [];
   }
 }

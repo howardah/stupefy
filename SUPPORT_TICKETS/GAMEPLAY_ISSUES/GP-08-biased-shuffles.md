@@ -28,10 +28,10 @@ In two-player games the person who joins is always the Minister.
 
 ## Acceptance criteria
 
-- [ ] All role orders are possible and roughly equally likely for 2 and 3 players.
-- [ ] Only one shuffle implementation remains.
-- [ ] The repeated shuffle calls are gone.
+- [x] All role orders are possible and roughly equally likely for 2 and 3 players.
+- [x] Only one shuffle implementation remains.
+- [x] The repeated shuffle calls are gone.
 
 ## Issue Status
 
-Open
+Closed

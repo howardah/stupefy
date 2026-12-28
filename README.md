@@ -77,7 +77,6 @@ Two notes regarding the current setup:
 
 Some features are still in progress:
 
-- There is no end-game summary, nor does the code check for win conditions. Players must recognize when the game has ended.
-- Rooms do not auto-close after a game ends. The room name will not be reusable until the room expires after 3 days of inactivity.
-- Rules and functionality are not explained in the UI.
+- A game nobody finishes keeps its room name until it has been idle for 2 days.
+- Rules and functionality are not explained in the UI. See [`docs/game-rules.md`](docs/game-rules.md) for how winning, rounds and absent players work.
 - Some character special abilities are not yet functional. See [`docs/character-power-audit.md`](docs/character-power-audit.md) for the current status.

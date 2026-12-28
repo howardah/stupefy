@@ -30,10 +30,14 @@ One absent player can freeze everyone, and even Leave table is covered.
 
 ## Acceptance criteria
 
-- [ ] Resolution messages never block another player.
-- [ ] Leave table and Refresh always work.
-- [ ] A disconnected player cannot stall the game indefinitely.
+- [x] Resolution messages never block another player.
+- [x] Leave table and Refresh always work.
+- [x] A disconnected player cannot stall the game indefinitely.
+
+## Result
+
+The rules agreed for this ticket are in [`docs/game-rules.md`](../../docs/game-rules.md).
 
 ## Issue Status
 
-Open
+Closed

@@ -188,7 +188,7 @@ function clickDeck(state: BoardViewState, pile: "draw" | "discard", pushAlert: P
     return;
   }
 
-  if (!handleRuleDeckClick(state, pile, pushAlert).handled) {
+  if (!handleRuleDeckClick(state, pile).handled) {
     pushAlert(NOT_ALLOWED, "info");
   }
 }

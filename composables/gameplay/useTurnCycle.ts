@@ -28,7 +28,7 @@ export function useTurnCycle(boardState: ComputedRef<BoardViewState | null>) {
   const setupPreview = computed(() => {
     if (!boardState.value || nextTurn.value === null) return null;
 
-    return setupTurnCycleForTurn(boardState.value.players, nextTurn.value);
+    return setupTurnCycleForTurn(boardState.value, nextTurn.value);
   });
 
   const resetPreview = computed(() => {

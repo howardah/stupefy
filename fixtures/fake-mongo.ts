@@ -32,6 +32,13 @@ export function createFakeCollection(initial: Doc | null = null) {
       doc = structuredClone(next);
       return { matchedCount: 1 };
     },
+    /** Supports only `$set` on a field of a nested object, such as `lastSeen.11`. */
+    updateOne: async (_filter: Doc, { $set }: { $set: Doc }) => {
+      for (const [path, value] of Object.entries($set)) {
+        const [field, key] = path.split(".") as [string, string];
+        if (doc) doc[field] = { ...(doc[field] as Doc | undefined), [key]: value };
+      }
+    },
   };
 
   return {
