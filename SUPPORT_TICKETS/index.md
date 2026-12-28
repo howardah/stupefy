@@ -4,9 +4,9 @@ Tickets are grouped by category. For what to work on next, see [TICKET_PRIORITIE
 
 | Category                                      | IDs   | Covers                                               | Open | Closed |
 | --------------------------------------------- | ----- | ---------------------------------------------------- | ---- | ------ |
-| [UI_ISSUES](./UI_ISSUES/index.md)             | UI-\* | Visual design, layout, copy and accessibility        | 1    | 10     |
-| [GAMEPLAY_ISSUES](./GAMEPLAY_ISSUES/index.md) | GP-\* | Rules, turn flow, and freezes or corrupted games     | 1    | 14     |
-| [APP_ISSUES](./APP_ISSUES/index.md)           | AP-\* | Security, syncing, lobby backend, CI and maintenance | 2    | 9      |
+| [UI_ISSUES](./UI_ISSUES/index.md)             | UI-\* | Visual design, layout, copy and accessibility        | 0    | 11     |
+| [GAMEPLAY_ISSUES](./GAMEPLAY_ISSUES/index.md) | GP-\* | Rules, turn flow, and freezes or corrupted games     | 0    | 15     |
+| [APP_ISSUES](./APP_ISSUES/index.md)           | AP-\* | Security, syncing, lobby backend, CI and maintenance | 1    | 10     |
 | [STYLE_ISSUES](./STYLE_ISSUES/index.md)       | SI-\* | Code structure and style guide refactors             | 0    | 7      |
 
 ## Priority levels

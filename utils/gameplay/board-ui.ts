@@ -1,4 +1,4 @@
-import type { BoardViewState, GameCard, GameplayTarget, PlayerState } from "../types";
+import type { GameCard, GameplayTarget, PlayerState } from "../types";
 import { isAlive } from "./core";
 import { hasPower, ignoresOpposingTableau } from "./powers";
 
@@ -159,9 +159,4 @@ export function canApparateBetween(
   if (index === 0 || index === players.length - 1) return false;
 
   return true;
-}
-
-export function currentRoleCardClass(state: BoardViewState): string {
-  const currentPlayer = state.players.find((player) => player.id === state.playerId);
-  return currentPlayer?.role?.replace(" ", "_") || "";
 }

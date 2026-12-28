@@ -12,7 +12,7 @@ import type {
 } from "../../types";
 import Deck from "../../deck";
 import { houseName } from "../card-names";
-import { getPrimaryCharacter, isAlive, playerIndex } from "../core";
+import { getPrimaryCharacter, isAlive, joinList, playerIndex } from "../core";
 import { createResolutionEvent } from "../events";
 import { cycleCleanse } from "../turn-cycle";
 
@@ -198,24 +198,13 @@ function restoreTurnCycleAfterDeath(state: BoardViewState) {
   state.turnCycle.afterDeath = undefined;
 }
 
-function summarizeDamagedPlayers(state: BoardViewState, prefix: string) {
-  const damaged = state.players
+function summarizeHits(state: BoardViewState, prefix: string) {
+  const names = state.players
     .filter((player) => state.turnCycle[`id${player.id}`]?.choice === "takeHit")
     .map((player) => getPrimaryCharacter(player)?.shortName || player.name);
 
-  if (damaged.length === 0) {
-    return prefix;
-  }
-
-  if (damaged.length === 1) {
-    return `${prefix} ${damaged[0]} took damage.`;
-  }
-
-  if (damaged.length === 2) {
-    return `${prefix} ${damaged[0]} and ${damaged[1]} both took damage.`;
-  }
-
-  return `${prefix} ${damaged.slice(0, -1).join(", ")}, and ${damaged.at(-1)} all took damage.`;
+  if (names.length === 0) return `${prefix} Nobody was hit.`;
+  return `${prefix} ${joinList(names, "and")} ${names.length === 1 ? "was" : "were"} hit.`;
 }
 
 function finishEventForPlayer(
@@ -236,7 +225,7 @@ function finishEventForPlayer(
 
   clearCurrentEvent(state);
   if (multiTargetPrefix) {
-    const summary = summarizeDamagedPlayers(state, multiTargetPrefix);
+    const summary = summarizeHits(state, multiTargetPrefix);
     state.events.unshift(createResolutionEvent(summary, [state.playerId], summary));
   } else if (resolutionEvent) {
     state.events.unshift(resolutionEvent);

@@ -1,14 +1,12 @@
 # Stupefy!
 
-Stupefy is a card game application built with Nuxt 4, Vue 3, and Socket.IO. The application is a digital version of a game developed by Hanna Hutchinson, Bethany Shorey-Fennell, Peter Myers, Jordan Howard, Kelsey Howard, Henry Fennell, Chloe Fennell, Dan Hutchinson, and Adam Howard.
+Stupefy is a card game application built with Nuxt 4 and Vue 3. Browsers poll the server every few seconds to stay in sync. The application is a digital version of a game developed by Hanna Hutchinson, Bethany Shorey-Fennell, Peter Myers, Jordan Howard, Kelsey Howard, Henry Fennell, Chloe Fennell, Dan Hutchinson, and Adam Howard.
 
 ## What's this?
 
 The original app was a Node.js backend hosted on Google Cloud at [stupefy.fun](https://stupefy.fun/), serving a compiled React build. It has been restructured into a Nuxt application with Nitro server routes replacing the old Express layer and Vue components replacing the React frontend.
 
 The lobby flow, waiting room, and gameplay board are all running in Vue.
-
-The original frontend source was recovered from the production source map and is stored in [`.recovered-react/`](.recovered-react) as the migration reference.
 
 ## Install & Run
 
@@ -98,7 +96,7 @@ Rooms and games created before sessions were added cannot be reopened. Create th
 
 ## Google Cloud
 
-The app is currently live on Google Cloud. Setup followed the Google Cloud [websocket example](https://github.com/GoogleCloudPlatform/nodejs-docs-samples/tree/master/appengine/websockets#setup).
+The app is currently live on Google Cloud. Setup started from the Google Cloud [websocket example](https://github.com/GoogleCloudPlatform/nodejs-docs-samples/tree/master/appengine/websockets#setup), although the app no longer uses websockets.
 
 Two notes regarding the current setup:
 

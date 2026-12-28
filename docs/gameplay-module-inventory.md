@@ -1,6 +1,6 @@
 # Gameplay Module Inventory
 
-This inventory groups the recovered React gameplay code into migration units for the Vue/Nuxt port.
+This inventory groups the original React gameplay code into migration units for the Vue/Nuxt port. The `.recovered-react/` files it names are kept out of the repository.
 
 ## Board Container
 
@@ -73,7 +73,7 @@ These remain unported and are the Phase 6 / Phase 8 input set.
 - `utils/gameplay/player-view.ts`: the only shape of a game that may leave the server. New state fields stay private until they are listed there.
 - `utils/gameplay/power-actions.ts`: which character powers are available, shared by the board and the server.
 - `utils/gameplay/status.ts`: the line that tells a player what is happening and what they can do.
-- `utils/gameplay/selection.ts`: which cards a player has picked. Everyone but the active player has a private selection.
+- `utils/gameplay/selection.ts`: which cards a player has picked. Everyone but the active player has a private selection, and all of them are cleared when an attack starts or ends.
 - `utils/gameplay/outcome.ts`: who has won, and closing the game when somebody has.
 - `utils/gameplay/log.ts`: moves results out of the prompt queue and into the game log, so they never block anyone.
 - `utils/gameplay/absence.ts`: who the game is waiting for and who has disconnected. `commands/skip-absent.ts` answers for them.
@@ -89,8 +89,6 @@ The browser sends a command to `server/routes/database/players/command.post.ts` 
 - `composables/gameplay/useRoomState.ts`
 - `composables/gameplay/useBoardController.ts`: what this player can do, and their clicks as commands.
 - `composables/gameplay/useFocusRecovery.ts`: keeps keyboard focus on the board when a button disappears.
-- `composables/gameplay/useCardTargets.ts`
-- `composables/gameplay/useCardResolution.ts`
 - `composables/gameplay/useRealtimeRoom.ts`
 
 These are the intended state boundaries for the board port. They currently provide typed derived state and placeholders without migrating the board UI itself.

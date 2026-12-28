@@ -13,6 +13,7 @@ const toast = useToast();
 const api = useDatabaseApi();
 
 const roomName = computed(() => String(route.query.room || ""));
+useHead({ title: () => (roomName.value ? `${roomName.value} waiting room` : "Waiting room") });
 const currentPlayerId = computed(() => Number(route.query.id || 0));
 const seat = computed(() => ({ playerId: currentPlayerId.value, room: roomName.value }));
 const sessionId = useState("waiting-room-session-id", () => crypto.randomUUID());

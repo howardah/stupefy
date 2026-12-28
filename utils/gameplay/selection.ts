@@ -1,4 +1,10 @@
-import type { BoardViewState, GameCard, PlayerState } from "../types";
+import type {
+  BoardViewState,
+  GameCard,
+  PlayerState,
+  TurnCyclePhase,
+  TurnCyclePlayerKey,
+} from "../types";
 import { isAlive, playerIndex } from "./core";
 import { hasPower } from "./powers";
 
@@ -49,4 +55,31 @@ function pruneSelections(state: SelectionState) {
   }
 }
 
-export { canUseAnytimePower, pruneSelections, selectedHandCards, usesTurnSelection };
+/**
+ * Forgets everyone's picked cards and answers when an attack starts or is over, so none count
+ * towards the next one. A death prompt can interrupt an attack, which then carries on.
+ */
+function clearReactionsBetweenAttacks(
+  { turnCycle }: SelectionState,
+  previousPhase: TurnCyclePhase,
+) {
+  const { phase } = turnCycle;
+  const isInAttack = (value: TurnCyclePhase) => value === "attack" || value === "death";
+  if (isInAttack(previousPhase) === isInAttack(phase)) return;
+
+  for (const key of Object.keys(turnCycle)) {
+    if (isPlayerKey(key)) delete turnCycle[key];
+  }
+}
+
+function isPlayerKey(key: string): key is TurnCyclePlayerKey {
+  return /^id\d+$/.test(key);
+}
+
+export {
+  canUseAnytimePower,
+  clearReactionsBetweenAttacks,
+  pruneSelections,
+  selectedHandCards,
+  usesTurnSelection,
+};

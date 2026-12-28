@@ -29,10 +29,10 @@ Selected defence cards carry over, and mass-attack summaries never appear.
 
 ## Acceptance criteria
 
-- [ ] Each attack starts with no cards selected.
+- [x] Each attack starts with no cards selected.
 - [x] A card no longer in hand cannot be used to block. (Done with GP-15.)
-- [ ] Mass attacks end with a summary of who was hit.
+- [x] Mass attacks end with a summary of who was hit.
 
 ## Issue Status
 
-Open
+Closed

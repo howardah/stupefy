@@ -3,7 +3,6 @@ import { sampleGameRoomSnapshot } from "../../fixtures/sample-game-room";
 import {
   canApparateBetween,
   checkPlayerDistance,
-  currentRoleCardClass,
   isCharacterTargetClickable,
   isDeckTargetClickable,
   isHandTargetClickable,
@@ -75,6 +74,5 @@ describe("board UI helpers", () => {
     expect(isTableCardClickable(tableCard, ["table"])).toBe(true);
     expect(isDeckTargetClickable(["draw"], "draw")).toBe(true);
     expect(canApparateBetween(1, state.players, ["between-characters"])).toBe(true);
-    expect(currentRoleCardClass(state)).toBe("minister");
   });
 });

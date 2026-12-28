@@ -3,7 +3,7 @@ import { createBoardViewState } from "../bootstrap";
 import { moveResolutionsToLog } from "../log";
 import { finishDecidedGame } from "../outcome";
 import { type PushAlert, refillLockhart } from "../rules/shared";
-import { pruneSelections } from "../selection";
+import { clearReactionsBetweenAttacks, pruneSelections } from "../selection";
 import { createGameStatePatch, getGameplaySyncSignature } from "../sync";
 import {
   apparate,
@@ -82,9 +82,11 @@ export function applyCommand(
   // Games saved before the log existed can still have results waiting among the prompts.
   moveResolutionsToLog(board);
   const previousSignature = getGameplaySyncSignature(board);
+  const previousPhase = board.turnCycle.phase;
   const alerts: CommandAlert[] = [];
 
   runCommand(board, command, (message, tone = "warning") => alerts.push({ message, tone }));
+  clearReactionsBetweenAttacks(board, previousPhase);
   settle(board);
 
   const applied = getGameplaySyncSignature(board) !== previousSignature;

@@ -29,9 +29,9 @@ Old composables, packages and references remain from the migration.
 
 ## Acceptance criteria
 
-- [ ] The listed files and packages are gone, and the build, type check and tests pass.
-- [ ] The README matches how the app works.
+- [x] The listed files and packages are gone, and the build, type check and tests pass.
+- [x] The README matches how the app works.
 
 ## Issue Status
 
-Open
+Closed

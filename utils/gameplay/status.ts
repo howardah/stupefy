@@ -1,6 +1,6 @@
 import type { BoardViewState, GameplayTarget, PlayerState } from "../types";
 import { cardDisplayName } from "./card-names";
-import { getPrimaryCharacter, isChoosing } from "./core";
+import { getPrimaryCharacter, isChoosing, joinList } from "./core";
 import { handLimitForPlayer, hasPower } from "./powers";
 import { canUseAnytimePower } from "./selection";
 import { getAvailableTargets } from "./targeting";
@@ -24,12 +24,6 @@ const TARGET_PHRASES: Array<[GameplayTarget, string]> = [
   ["table-empty", "the empty place on the table"],
   ["discard", "the discard pile to discard"],
 ];
-
-function joinList(items: string[], word: "and" | "or"): string {
-  if (items.length < 2) return items[0] ?? "";
-  const comma = items.length > 2 ? "," : "";
-  return `${items.slice(0, -1).join(", ")}${comma} ${word} ${items.at(-1)}`;
-}
 
 function plural(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? "" : "s"}`;
@@ -178,5 +172,5 @@ function getPlayerStatus(state: BoardViewState): PlayerStatus {
   };
 }
 
-export { getPlayerStatus, joinList };
+export { getPlayerStatus };
 export type { PlayerStatus };

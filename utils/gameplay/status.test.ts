@@ -2,7 +2,8 @@ import { describe, expect, test } from "bun:test";
 import type { GameState } from "../types";
 import { createBoardViewState } from "./bootstrap";
 import type { GameplayCommand } from "./commands/types";
-import { getPlayerStatus, joinList } from "./status";
+import { joinList } from "./core";
+import { getPlayerStatus } from "./status";
 import { createCommandTestGame, findPlayer, giveCharacter, play, testCard } from "./test-helpers";
 
 const statusFor = (game: GameState, id: number) =>

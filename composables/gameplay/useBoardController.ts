@@ -6,7 +6,8 @@ import { rotatePlayersForViewer } from "~/utils/gameplay/board-ui";
 import { getPopupState } from "~/utils/gameplay/events";
 import { getPowerActions } from "~/utils/gameplay/power-actions";
 import { getAvailableTargets } from "~/utils/gameplay/targeting";
-import { getPlayerStatus, joinList } from "~/utils/gameplay/status";
+import { joinList } from "~/utils/gameplay/core";
+import { getPlayerStatus } from "~/utils/gameplay/status";
 import { canPlayerEndTurn, incrementTurn } from "~/utils/gameplay/turn-cycle";
 
 type SendCommand = (command: GameplayCommand) => Promise<void>;

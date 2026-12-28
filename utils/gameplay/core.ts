@@ -105,3 +105,10 @@ export function countAllCards(state: Pick<GameState, "deck" | "players" | "table
     length: count.length,
   };
 }
+
+/** "Ann, Bob, and Cat". */
+export function joinList(items: string[], word: "and" | "or"): string {
+  if (items.length < 2) return items[0] ?? "";
+  const comma = items.length > 2 ? "," : "";
+  return `${items.slice(0, -1).join(", ")}${comma} ${word} ${items.at(-1)}`;
+}

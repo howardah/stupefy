@@ -31,10 +31,10 @@ Enter does not submit, inputs are narrow and cut off, and pages have no title.
 
 ## Acceptance criteria
 
-- [ ] Enter submits the create and join forms.
-- [ ] No placeholder is cut off at 375px or 1280px.
-- [ ] Every page has a title and the document has a language.
+- [x] Enter submits the create and join forms.
+- [x] No placeholder is cut off at 375px or 1280px.
+- [x] Every page has a title and the document has a language.
 
 ## Issue Status
 
-Open
+Closed

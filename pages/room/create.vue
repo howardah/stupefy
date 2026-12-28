@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { requestErrorMessage } from "~/utils/request-error";
 
+useHead({ title: "Create a room" });
+
 const toast = useToast();
 const router = useRouter();
 const api = useDatabaseApi();
@@ -48,6 +50,7 @@ async function create(payload: { player: string; pw?: string; room: string }) {
   <div class="stu-shell">
     <AppHeader />
     <RoomFormPanel
+      class="mx-auto w-full max-w-xl"
       button-color="primary"
       button-label="Create Room"
       description="Set up a room for your group. Add a password if you want to keep it private."

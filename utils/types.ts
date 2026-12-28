@@ -55,35 +55,6 @@ export const POPUP_TYPES = ["resolution", "subtle"] as const;
 
 export type PopupType = (typeof POPUP_TYPES)[number];
 
-export type GameCardName =
-  | "accio"
-  | "apparate"
-  | "aspen_wand"
-  | "azkaban"
-  | "broomstick"
-  | "butterbeer"
-  | "dementors"
-  | "diagon_alley"
-  | "elder_wand"
-  | "expecto_patronum"
-  | "expelliarmus"
-  | "felix_felicis"
-  | "fiendfyre"
-  | "garroting_gas"
-  | "holly_wand"
-  | "honeydukes"
-  | "invisibility_cloak"
-  | "larch_wand"
-  | "polyjuice_potion"
-  | "protego"
-  | "resurrection_stone"
-  | "stupefy"
-  | "three_broomsticks"
-  | "vanishing_cabinet"
-  | "weasleys_wizard_weezes"
-  | "wizards_duel"
-  | "yew_wand";
-
 export const TURN_ACTION_NAMES = [
   "",
   "accio",
@@ -246,8 +217,6 @@ export interface TurnCycleResumeState {
   phase: TurnCyclePhase;
 }
 
-export type RealtimeTransportStrategy = "polling";
-
 export type GameRoomStatus = "active" | "archived" | "finished";
 export type WaitingRoomStatus = "waiting" | "in-game" | "archived";
 
@@ -258,35 +227,6 @@ export type RealtimeRoomStatus =
   | "idle"
   | "reconnecting"
   | "syncing";
-
-export interface RealtimeEventMap {
-  "room:join": {
-    playerId: number;
-    room: string;
-  };
-  "room:pause": {
-    playerId: number;
-    room: string;
-  };
-  "room:resume": {
-    playerId: number;
-    room: string;
-  };
-  "room:sync": {
-    expectedLastUpdated?: number;
-    playerId: number;
-    room: string;
-    transport: RealtimeTransportStrategy;
-  };
-  "wait:chat": {
-    room: string;
-    transport: RealtimeTransportStrategy;
-  };
-  "wait:presence": {
-    room: string;
-    transport: RealtimeTransportStrategy;
-  };
-}
 
 export type GameplayTarget =
   | "between-characters"
@@ -371,8 +311,6 @@ export interface GameState {
   turnOrder: number[];
   last_updated?: number;
 }
-
-export type GameRoomDocument = GameState;
 
 export interface GameCommandResponse {
   alerts: Array<Pick<BoardAlert, "message" | "tone">>;
@@ -464,7 +402,6 @@ export interface RoomEntry {
   roomName: string;
 }
 
-export type WaitingRoomDocument = WaitingRoomState;
 export interface WaitingRoomAccessState {
   exists: boolean;
   hasPassword: boolean;

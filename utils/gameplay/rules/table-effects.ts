@@ -65,8 +65,6 @@ function startMassEvent(state: BoardViewState, cardType: "dementors" | "garrotin
     return true;
   }
 
-  // Answers from an earlier attack this turn must not count towards this one.
-  for (const target of targets) state.turnCycle[`id${target}`] = { cards: [] };
   state.turnCycle.phase = "attack";
   const cabinetPopups = cardType === "garroting_gas" ? gasCabinetPopups(state, instigator) : {};
   state.events.push({

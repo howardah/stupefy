@@ -281,9 +281,6 @@ function handleRulePopupChoice(
     return { handled: false };
   }
 
-  const reaction = ensureReactionState(state, state.playerId);
-  reaction.choice = action;
-
   if (isDeathPhase(state)) {
     return resolveDeathChoice(state, action);
   }

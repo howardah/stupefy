@@ -9,10 +9,6 @@ import { cardDisplayName } from "./card-names";
 import { cardsIncludeName, isAlive } from "./core";
 import { canUseHideCards, ignoresOpposingTableau } from "./powers";
 
-export function eventIndex(events: GameEvent[], message: string): number {
-  return events.findIndex((event) => event.popup?.message?.includes(message));
-}
-
 export function isResolutionEvent(event: GameEvent | null | undefined): boolean {
   return event?.cardType === "resolution";
 }
@@ -87,27 +83,6 @@ export function createResolutionEvent(
   }
 
   return event;
-}
-
-export function resolveSystemEvent(
-  key: string,
-  turnOrder: number[],
-  resolutionText = "",
-): GameEvent | false {
-  const targets = [...turnOrder];
-
-  switch (key) {
-    case "stupefy":
-      return createResolutionEvent(resolutionText, targets);
-    case "diagon_alley":
-      return createResolutionEvent("Everyone's taken their card.", targets);
-    case "garroting_gas":
-      return createResolutionEvent("The Garroting Gas has cleared!", targets);
-    case "dementors":
-      return createResolutionEvent("The Dementors are gone!", targets);
-    default:
-      return false;
-  }
 }
 
 export function deathCheck(players: PlayerState[], deadPlayers: number[]): number[] {

@@ -15,5 +15,5 @@ Critical: breaks or exposes a game. High: wrong results or a poor core experienc
 | [x]  | UI-07 | Medium   | [UI-07-debug-copy.md](./UI-07-debug-copy.md)                                 | Remove internal IDs, phases and migration messages, and tell players what to do next.               |
 | [x]  | UI-08 | Medium   | [UI-08-pending-character-state.md](./UI-08-pending-character-state.md)       | Players who have not chosen yet are shown as their first option, with health and all.               |
 | [x]  | UI-09 | Medium   | [UI-09-board-layout.md](./UI-09-board-layout.md)                             | The hand sits far below the fold, so most turns need scrolling, especially on phones.               |
-| [ ]  | UI-10 | Low      | [UI-10-lobby-forms.md](./UI-10-lobby-forms.md)                               | Enter does not submit, inputs are narrow and cut off, and pages have no title.                      |
+| [x]  | UI-10 | Low      | [UI-10-lobby-forms.md](./UI-10-lobby-forms.md)                               | Enter does not submit, inputs are narrow and cut off, and pages have no title.                      |
 | [x]  | UI-11 | Medium   | [UI-11-board-accessibility.md](./UI-11-board-accessibility.md)               | Dialogs, card buttons and Apparate targets lack the semantics needed without a mouse.               |

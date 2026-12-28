@@ -14,6 +14,6 @@ Critical: breaks or exposes a game. High: wrong results or a poor core experienc
 | [x]  | AP-06 | High     | [AP-06-ci-branch.md](./AP-06-ci-branch.md)                           | CI watches `main`, but the branch is `master`, so it has never run.                     |
 | [x]  | AP-07 | Medium   | [AP-07-route-validation.md](./AP-07-route-validation.md)             | Bad input causes 500 errors, and some routes create rooms by accident.                  |
 | [x]  | AP-08 | Medium   | [AP-08-database-access.md](./AP-08-database-access.md)               | Each request opens a new connection, and listing rooms scans every one ever made.       |
-| [ ]  | AP-09 | Low      | [AP-09-unused-code.md](./AP-09-unused-code.md)                       | Old composables, packages and references remain from the migration.                     |
+| [x]  | AP-09 | Low      | [AP-09-unused-code.md](./AP-09-unused-code.md)                       | Old composables, packages and references remain from the migration.                     |
 | [x]  | AP-10 | Medium   | [AP-10-database-choice.md](./AP-10-database-choice.md)               | The app only runs on MongoDB, so even a small self-hosted game needs a database server. |
 | [ ]  | AP-11 | Low      | [AP-11-turso-support.md](./AP-11-turso-support.md)                   | Backlog: hosted SQLite for deployments without a disk, or with several servers.         |

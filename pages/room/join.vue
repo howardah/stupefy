@@ -2,6 +2,8 @@
 import type { OpenWaitingRoomSummary } from "~/utils/types";
 import { requestErrorMessage } from "~/utils/request-error";
 
+useHead({ title: "Join a room" });
+
 const toast = useToast();
 const router = useRouter();
 const api = useDatabaseApi();

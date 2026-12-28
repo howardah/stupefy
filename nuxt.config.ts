@@ -1,4 +1,5 @@
 export default defineNuxtConfig({
+  app: { head: { htmlAttrs: { lang: "en" }, title: "Stupefy" } },
   compatibilityDate: "2026-03-12",
   css: ["~/assets/css/main.css"],
   devtools: { enabled: true },

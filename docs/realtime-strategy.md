@@ -1,5 +1,7 @@
 # Realtime Strategy
 
+> **Historical.** The Socket.IO plan below was not followed. The lobby polls every 4 seconds and the game board every 3, and `socket.io` is no longer installed.
+
 ## Current Recommendation
 
 Use a split transport model during the migration:

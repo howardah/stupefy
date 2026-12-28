@@ -15,6 +15,7 @@ const route = useRoute();
 const api = useDatabaseApi();
 
 const roomName = computed(() => String(route.query.room || ""));
+useHead({ title: () => roomName.value || "Game" });
 const playQuery = computed(() => ({
   id: Number(route.query.id || 0),
   room: roomName.value,
