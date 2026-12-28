@@ -24,6 +24,7 @@
 - UI components may import composables and types, but should not import database helpers directly.
 - Composables may import `utils/` helpers and types, but should avoid re-implementing domain rules inline.
 - `utils/gameplay/` modules should stay framework-agnostic. Do not import Vue APIs there.
+- Only `utils/storage/` may import a database driver. Everything else reads and saves rooms through it, and a new database has to pass `utils/storage/contract.test.ts`.
 - Server routes should delegate persistence and lifecycle behavior to `utils/*DB.ts`, `room-lifecycle.ts`, `parsers.ts`, and related helpers.
 
 ## File Size Limits

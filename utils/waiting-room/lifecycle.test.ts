@@ -1,11 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  areAllPlayersReady,
-  ensureReadyMap,
-  normalizeGameRoom,
-  playersForGame,
-  prunePresence,
-} from "./lifecycle";
+import { areAllPlayersReady, ensureReadyMap, playersForGame, prunePresence } from "./lifecycle";
 import { toPublicRoom } from "./public-room";
 
 describe("waiting-room lifecycle helpers", () => {
@@ -45,7 +39,7 @@ describe("waiting-room lifecycle helpers", () => {
     expect(areAllPlayersReady({ ...room, ready: { "11": true, "22": true } })).toBe(true);
   });
 
-  test("playersForGame and normalizeGameRoom prepare runtime-safe state", () => {
+  test("playersForGame gives every player an empty seat", () => {
     const players = playersForGame({
       chat: [],
       passwordHash: false as const,
@@ -63,26 +57,6 @@ describe("waiting-room lifecycle helpers", () => {
         tableau: [],
       },
     ]);
-
-    expect(normalizeGameRoom(null)).toBeNull();
-    expect(
-      normalizeGameRoom({
-        deck: { cards: [], discards: [] },
-        players,
-        turn: 11,
-        turnCycle: {
-          action: "",
-          cards: [],
-          draw: 2,
-          felix: [],
-          hotseat: -1,
-          phase: "initial",
-          shots: 1,
-          used: [],
-        },
-        turnOrder: [11],
-      })?.status,
-    ).toBe("active");
   });
 
   test("toPublicRoom leaves out the password hash, session ids and player tokens", () => {

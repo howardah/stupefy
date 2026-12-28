@@ -56,7 +56,7 @@ Preferred direction:
 ## Guardrails
 
 - Socket payloads should be validated before committing them into Vue state.
-- MongoDB remains the source of truth for room snapshots.
+- The database remains the source of truth for room snapshots.
 - The UI should derive view state from normalized room snapshots, not arbitrary partial payloads.
 
 ## Deferred Work

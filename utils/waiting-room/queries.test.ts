@@ -1,42 +1,47 @@
-import type { MongoClient } from "mongodb";
-import { expect, test } from "bun:test";
-import { createFakeCollection } from "../../fixtures/fake-mongo";
-import { findOpenRooms } from "./queries";
+import { afterAll, beforeEach, expect, test } from "bun:test";
+import { useTestDatabase } from "../../fixtures/test-database";
+import { createCommandTestGame } from "../gameplay/test-helpers";
+import { WAITING_ROOM_IDLE_TTL_MS } from "../room-lifecycle";
+import { setDatabase } from "../storage/database";
+import { saveGameRoom } from "../storage/game-rooms";
+import type { WaitingRoomState } from "../types";
+import { listOpenWaitRooms } from "./queries";
+import { saveWaitingRoom } from "./repository";
 
-function clientWith(room: Record<string, unknown>, game: Record<string, unknown> | null) {
-  const databases: Record<string, ReturnType<typeof createFakeCollection>> = {
-    stupefy: createFakeCollection(game),
-    waiting_room: createFakeCollection(room),
-  };
-  return {
-    db: (name: string) => ({
-      collection: () => databases[name]!.collection,
-      listCollections: () => ({ toArray: async () => [{ name: "hall" }] }),
-    }),
-  } as unknown as MongoClient;
-}
+beforeEach(async () => {
+  await useTestDatabase();
+});
+afterAll(() => setDatabase(undefined));
 
-function waitingRoom(changes: Record<string, unknown> = {}) {
-  return {
-    _id: 0,
+function saveRoom(changes: Partial<WaitingRoomState> = {}) {
+  const roomName = changes.roomName ?? "Hall";
+  return saveWaitingRoom(roomName, null, {
     chat: [],
     last_updated: Date.now(),
     passwordHash: false,
     players: [{ id: 11, name: "Ann" }],
-    roomName: "Hall",
+    roomName,
     status: "waiting",
     tokenHashes: { "11": "hash" },
     ...changes,
-  };
+  });
 }
 
 test("a new room is listed even if an old game with the same name never ended", async () => {
-  const oldGame = { _id: 0, last_updated: Date.now(), players: [], status: "active" };
-  const rooms = await findOpenRooms(clientWith(waitingRoom(), oldGame));
-  expect(rooms).toMatchObject([{ playerCount: 1, roomName: "Hall" }]);
+  await saveGameRoom("Hall", null, { ...createCommandTestGame(), status: "active" });
+  await saveRoom();
+  expect(await listOpenWaitRooms()).toMatchObject([{ playerCount: 1, roomName: "Hall" }]);
 });
 
-test("rooms that have started, or need a password, are not listed", async () => {
-  expect(await findOpenRooms(clientWith(waitingRoom({ status: "in-game" }), null))).toEqual([]);
-  expect(await findOpenRooms(clientWith(waitingRoom({ passwordHash: "x" }), null))).toEqual([]);
+test("rooms that started, expired or need a password are not listed", async () => {
+  await saveRoom({ roomName: "Started", status: "in-game" });
+  await saveRoom({ passwordHash: "x", roomName: "Private" });
+  await saveRoom({ last_updated: Date.now() - WAITING_ROOM_IDLE_TTL_MS - 1, roomName: "Old" });
+  expect(await listOpenWaitRooms()).toEqual([]);
+});
+
+test("the newest rooms come first", async () => {
+  await saveRoom({ last_updated: Date.now() - 5000, roomName: "First" });
+  await saveRoom({ roomName: "Second" });
+  expect((await listOpenWaitRooms()).map((room) => room.roomName)).toEqual(["Second", "First"]);
 });

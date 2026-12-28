@@ -35,7 +35,7 @@ Each room is one document that is read and saved whole. There are no joins or re
 2. Write one set of tests that every database must pass, and run it against MongoDB.
 3. Add SQLite and PostgreSQL through `Bun.SQL`, which covers both. Use one table for games and one for waiting rooms: room key, version, status, update and expiry times, and the room as JSON. Keep check-ins in their own table, so they never touch the version.
 4. Choose the database from `DATABASE_URL` (`mongodb://`, `postgres://` or `sqlite://`). Keep the existing `MONGO_*` settings working.
-5. Optional: add Turso through `@libsql/client`, reusing the SQLite tables and queries.
+5. Turso moved to its own ticket, [AP-11](./AP-11-turso-support.md).
 
 Existing rooms do not need moving between databases. They expire after a few days.
 
@@ -65,16 +65,20 @@ No accepted save was lost. Stale saves were refused, and the app already retries
 
 ## Acceptance criteria
 
-- [ ] No file outside the storage folder imports a database driver.
-- [ ] The same storage tests pass on MongoDB, PostgreSQL and SQLite, and CI runs all three.
-- [ ] Those tests cover simultaneous saves, two players starting the same game, and saves from separate processes.
-- [ ] `DATABASE_URL` selects the database, and existing `MONGO_*` setups work unchanged.
-- [ ] A missing or unsupported setting stops startup with a clear message.
-- [ ] Tables are created automatically on first start.
-- [ ] SQLite games survive a container restart.
-- [ ] A two-player game can be played from start to rematch on each database.
-- [ ] The README explains which database suits which deployment.
+- [x] No file outside the storage folder imports a database driver.
+- [x] The same storage tests pass on MongoDB, PostgreSQL and SQLite, and CI runs all three.
+- [x] Those tests cover simultaneous saves, two players starting the same game, and saves from separate processes.
+- [x] `DATABASE_URL` selects the database, and existing `MONGO_*` setups work unchanged.
+- [x] A missing or unsupported setting stops startup with a clear message.
+- [x] Tables are created automatically on first start.
+- [x] SQLite games survive a container restart.
+- [x] A two-player game can be played from start to rematch on each database.
+- [x] The README explains which database suits which deployment.
+
+## Result
+
+The storage code is in `utils/storage/`. `Dockerfile.coolify` runs the app on Bun 1.5.0 with SQLite, and `.env.example` lists every setting. SQLite and PostgreSQL need the server to run on Bun, so the Node.js setup in `demo-app.yaml` still needs MongoDB.
 
 ## Issue Status
 
-Open
+Closed

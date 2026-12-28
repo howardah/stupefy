@@ -30,10 +30,16 @@ Each request opens a new connection, and listing rooms scans every one ever made
 
 ## Acceptance criteria
 
-- [ ] Requests reuse one connection pool.
-- [ ] The open-room list uses one query and does not write.
-- [ ] Expired rooms are deleted automatically.
+- [x] Requests reuse one connection pool.
+- [x] The open-room list uses one query and does not write.
+- [x] Expired rooms are deleted automatically.
+
+## Result
+
+Done together with [AP-10](./AP-10-database-choice.md). An hourly cleanup deletes expired rooms the same way on every database, instead of a MongoDB expiry index.
+
+Rooms saved before this change are not carried over. Their old MongoDB collections, one per room, stay until someone deletes them.
 
 ## Issue Status
 
-Open
+Closed

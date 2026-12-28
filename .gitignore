@@ -2,6 +2,7 @@ node_modules/
 archives/
 .DS_Store
 .env
+data/
 app.yaml
 .nuxt/
 .output/

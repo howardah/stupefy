@@ -5,3 +5,7 @@ bun.lockb
 npm-debug.log
 .git
 .DS_Store
+.env
+.recovered-react
+data
+SUPPORT_TICKETS

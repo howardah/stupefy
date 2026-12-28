@@ -1,5 +1,5 @@
-import type { GameState, PlayerState, WaitingRoomState } from "../types";
-import { applyGameRoomLifecycle, applyWaitingRoomLifecycle } from "../room-lifecycle";
+import type { PlayerState, WaitingRoomState } from "../types";
+import { applyWaitingRoomLifecycle } from "../room-lifecycle";
 
 function prunePresence(room: WaitingRoomState): WaitingRoomState {
   const active = { ...room.active };
@@ -60,8 +60,4 @@ function playersForGame(room: WaitingRoomState): PlayerState[] {
   }));
 }
 
-function normalizeGameRoom(room: GameState | null) {
-  return room ? applyGameRoomLifecycle(room) : null;
-}
-
-export { areAllPlayersReady, ensureReadyMap, normalizeGameRoom, playersForGame, prunePresence };
+export { areAllPlayersReady, ensureReadyMap, playersForGame, prunePresence };
