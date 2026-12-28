@@ -17,7 +17,6 @@ Selected defence cards carry over, and mass-attack summaries never appear.
 ## Current situation
 
 - Selecting Protego and then taking the hit keeps Protego selected for the next attack that turn.
-- From the code, if that card is then stolen, it could still be played, because `discardCards` skips missing cards.
 - After Garroting Gas in a two-player test, no "The gas is cleared" message appeared.
 
 ## Proposed fix
@@ -31,7 +30,7 @@ Selected defence cards carry over, and mass-attack summaries never appear.
 ## Acceptance criteria
 
 - [ ] Each attack starts with no cards selected.
-- [ ] A card no longer in hand cannot be used to block.
+- [x] A card no longer in hand cannot be used to block. (Done with GP-15.)
 - [ ] Mass attacks end with a summary of who was hit.
 
 ## Issue Status

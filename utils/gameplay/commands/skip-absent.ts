@@ -1,6 +1,6 @@
 import type { BoardViewState } from "../../types";
 import { getAwaitedPlayers } from "../absence";
-import { createResolutionEvent } from "../events";
+import { createResolutionEvent, promptFor } from "../events";
 import { handLimitForPlayer } from "../powers";
 import {
   cloneDeckState,
@@ -41,7 +41,7 @@ function defaultAnswer(state: BoardViewState): GameplayCommand | null {
     return { type: "table", cardId: state.table[0]?.id ?? null };
   }
 
-  const options = event.popup?.options.map((option) => option.function) ?? [];
+  const options = promptFor(event, state.playerId)?.options.map((option) => option.function) ?? [];
   const action = DEFAULT_ANSWERS.find((answer) => options.includes(answer));
   return action ? { type: "popup", action, index: options.indexOf(action) } : null;
 }

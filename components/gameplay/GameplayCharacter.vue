@@ -1,44 +1,36 @@
 <script setup lang="ts">
 import type { CharacterCard } from "~/utils/types";
 
-const props = withDefaults(
+withDefaults(
   defineProps<{
-    character: CharacterCard;
+    /** Null while the player is still choosing. */
+    character: CharacterCard | null;
     clickable?: boolean;
+    highlighted?: boolean;
+    playerName: string;
     selected?: boolean;
   }>(),
-  {
-    clickable: false,
-    selected: false,
-  },
+  { clickable: false, highlighted: false, selected: false },
 );
 
 const emit = defineEmits<{
   click: [];
 }>();
-
-const healthPips = computed(() =>
-  Array.from({ length: props.character.health }, (_, index) => index),
-);
 </script>
 
 <template>
-  <div class="flex flex-col items-center gap-2">
-    <GameplayCardFrame
-      :art="`characters/${character.fileName}`"
-      :clickable="clickable"
-      :house="character.house"
-      :label="character.name"
-      :selected="selected"
-      @click="emit('click')"
-    />
-
-    <div class="flex flex-wrap justify-center gap-1">
-      <span
-        v-for="pip in healthPips"
-        :key="pip"
-        class="h-2.5 w-2.5 rounded-full bg-[rgba(180,83,9,0.88)] shadow-[0_0_0_2px_rgba(255,248,237,0.8)]"
-      />
-    </div>
+  <GameplayCardFrame
+    v-if="character"
+    :art="`characters/${character.fileName}`"
+    :clickable="clickable"
+    :highlighted="highlighted"
+    :house="character.house"
+    :label="`${character.name}, played by ${playerName}`"
+    :selected="selected"
+    @click="emit('click')"
+  />
+  <div v-else class="w-16 md:w-20">
+    <GameplayCardFrame art="" concealed :label="`${playerName} is choosing a character`" />
+    <div class="mt-1 text-center text-xs text-ink-soft">Choosing…</div>
   </div>
 </template>

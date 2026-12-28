@@ -27,10 +27,10 @@ Players who have not chosen yet are shown as their first option, with health and
 
 ## Acceptance criteria
 
-- [ ] No pending option is shown to other players.
-- [ ] The board names who is still choosing.
-- [ ] A test covers `getPrimaryCharacter` with a pending choice.
+- [x] No pending option is shown to other players.
+- [x] The board names who is still choosing.
+- [x] A test covers `getPrimaryCharacter` with a pending choice.
 
 ## Issue Status
 
-Open
+Closed

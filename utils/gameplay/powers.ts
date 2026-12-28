@@ -50,20 +50,25 @@ export function handLimitForPlayer(player: PlayerState | null | undefined): numb
   return getPrimaryCharacter(player)?.health ?? 0;
 }
 
+/** Cards printed with a purple border stay in front of a player. All the others are gray. */
+const PURPLE_CARDS = [
+  "aspen_wand",
+  "azkaban",
+  "broomstick",
+  "elder_wand",
+  "expecto_patronum",
+  "fiendfyre",
+  "holly_wand",
+  "invisibility_cloak",
+  "larch_wand",
+  "polyjuice_potion",
+  "resurrection_stone",
+  "vanishing_cabinet",
+  "yew_wand",
+];
+
 export function isGrayCard(card: GameCard): boolean {
-  return [
-    "aspen_wand",
-    "broomstick",
-    "elder_wand",
-    "expecto_patronum",
-    "holly_wand",
-    "invisibility_cloak",
-    "larch_wand",
-    "polyjuice_potion",
-    "resurrection_stone",
-    "vanishing_cabinet",
-    "yew_wand",
-  ].includes(card.name);
+  return !PURPLE_CARDS.includes(card.name);
 }
 
 export function canUseDobbyPower(player: PlayerState | null | undefined): boolean {
@@ -74,17 +79,27 @@ export function dobbyHasClothes(player: PlayerState | null | undefined): boolean
   return Boolean(player && player.tableau.length >= 2);
 }
 
-export function copiedPowerName(player: PlayerState | null | undefined): CharacterPowerName | null {
-  if (!player) {
-    return null;
-  }
+type TurnState = Pick<BoardViewState, "players" | "turn">;
 
-  const primaryPower = getPrimaryCharacter(player)?.fileName;
-
-  return player.power.find((power): power is CharacterPowerName => power !== primaryPower) ?? null;
+/** During Dumbledore's turn, cards in front of the other players have no effect. */
+export function isTableauIgnored({ players, turn }: TurnState, owner: PlayerState): boolean {
+  const active = players.find((player) => player.id === turn);
+  return owner.id !== turn && ignoresOpposingTableau(active);
 }
 
-export function canSeeRoleDetails(state: BoardViewState, subject: PlayerState): boolean {
-  const viewer = state.players.find((player) => player.id === state.playerId);
-  return Boolean(viewer && hasPower(viewer, "mad-eye_moody") && subject.role === "death eater");
+export function hasHallowsProtection(state: TurnState, player: PlayerState): boolean {
+  return isMasterOfDeath(player) && !isTableauIgnored(state, player);
+}
+
+/** "The bearer of the Holly Wand may not lose his/her last life point to the Yew Wand." */
+export function hasHollyProtection(
+  state: TurnState,
+  player: PlayerState,
+  attacker: PlayerState | null | undefined,
+): boolean {
+  return (
+    hasTableauCard(player, "holly_wand") &&
+    hasTableauCard(attacker, "yew_wand") &&
+    !isTableauIgnored(state, player)
+  );
 }

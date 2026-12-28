@@ -18,7 +18,6 @@ import {
   getCurrentEvent,
   getPlayerById,
   maybeRewardHermione,
-  maybeTriggerLockhart,
   type PushAlert,
   type RuleResult,
   viewerPlayer,
@@ -143,7 +142,6 @@ function handleWizardsDuelChoice(
   state.deck = deck;
   reaction.cards = [];
   maybeRewardHermione(state, player);
-  maybeTriggerLockhart(state, player);
 
   const defender = event.instigator ? getPlayerById(state, event.instigator.id) : null;
   if (!defender) {

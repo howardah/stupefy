@@ -18,6 +18,6 @@ Critical: breaks or exposes a game. High: wrong results or a poor core experienc
 | [x]  | GP-10 | High     | [GP-10-card-conservation.md](./GP-10-card-conservation.md)             | Butterbeer at full health destroys the card, and Draco's power duplicates one.                          |
 | [x]  | GP-11 | High     | [GP-11-win-conditions.md](./GP-11-win-conditions.md)                   | Games never end: there is no win check, role reveal or summary.                                         |
 | [x]  | GP-12 | High     | [GP-12-waiting-overlay.md](./GP-12-waiting-overlay.md)                 | One absent player can freeze everyone, and even Leave table is covered.                                 |
-| [ ]  | GP-13 | Medium   | [GP-13-player-count-limits.md](./GP-13-player-count-limits.md)         | Games can start with 1 or 10+ players, who then get no roles.                                           |
+| [x]  | GP-13 | Medium   | [GP-13-player-count-limits.md](./GP-13-player-count-limits.md)         | Games can start with 1 or 10+ players, who then get no roles.                                           |
 | [ ]  | GP-14 | Low      | [GP-14-reaction-state-cleanup.md](./GP-14-reaction-state-cleanup.md)   | Selected defence cards carry over, and mass-attack summaries never appear.                              |
-| [ ]  | GP-15 | Medium   | [GP-15-missing-powers.md](./GP-15-missing-powers.md)                   | Mad-Eye, Holly Wand and House Ghosts do nothing, and several powers are limited.                        |
+| [x]  | GP-15 | Medium   | [GP-15-missing-powers.md](./GP-15-missing-powers.md)                   | Mad-Eye, Holly Wand and House Ghosts do nothing, and several powers are limited.                        |

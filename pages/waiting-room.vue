@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { PublicWaitingRoom, WaitingPlayer } from "~/utils/types";
 import { isSeatLost, requestErrorMessage } from "~/utils/request-error";
+import { MIN_PLAYERS } from "~/utils/room-limits";
 
 definePageMeta({
   middleware: "waiting-room-query",
@@ -33,7 +34,7 @@ const activePlayerIds = computed(() => roomState.value?.activePlayerIds || []);
 const currentPlayerReady = computed(() => readyState.value[String(currentPlayerId.value)] === true);
 const everyoneReady = computed(
   () =>
-    allPlayers.value.length > 0 &&
+    allPlayers.value.length >= MIN_PLAYERS &&
     allPlayers.value.every((player) => readyState.value[String(player.id)] === true),
 );
 
@@ -148,18 +149,18 @@ async function toggleReady() {
 
 let refreshTimer: ReturnType<typeof setInterval> | undefined;
 
-await refreshRoom();
-
 watch(
-  everyoneReady,
-  (ready) => {
-    if (!ready || !hasLoaded.value) return;
+  () => everyoneReady.value && hasLoaded.value,
+  (canStart) => {
+    if (!canStart) return;
     void launchGameIfReady();
   },
   { immediate: true },
 );
 
+// Fetched here, not during setup, so the page still matches the server's HTML while it hydrates.
 onMounted(() => {
+  void refreshRoom();
   refreshTimer = setInterval(() => {
     void refreshRoom();
   }, 4000);

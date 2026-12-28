@@ -32,10 +32,10 @@ Bad input causes 500 errors, and some routes create rooms by accident.
 
 ## Acceptance criteria
 
-- [ ] Invalid input returns 400 with a message the form can show.
-- [ ] Presence updates never create a room.
-- [ ] Tests cover symbol-only and colliding names.
+- [x] Invalid input returns 400 with a message the form can show.
+- [x] Presence updates never create a room.
+- [x] Tests cover symbol-only and colliding names.
 
 ## Issue Status
 
-Open
+Closed

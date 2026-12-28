@@ -2,7 +2,8 @@ import type { WaitingPlayer, WaitingRoomState } from "../types";
 import { matchesToken } from "../auth/credentials";
 import { SYSTEM_PLAYER_ID } from "../db-tools";
 import { RoomError } from "../room-error";
-import { ensureReadyMap } from "./lifecycle";
+import { MAX_PLAYERS } from "../room-limits";
+import { appendChat, ensureReadyMap } from "./lifecycle";
 
 /** Reads the session token a browser holds for one seat, if it has one. */
 export type TokenLookup = (playerId: number) => string | undefined;
@@ -40,6 +41,9 @@ export function addPlayer(
   player: WaitingPlayer,
   tokenHash: string,
 ): WaitingRoomState {
+  if (room.players.length >= MAX_PLAYERS) {
+    throw new RoomError(409, `This room is full. A game can have at most ${MAX_PLAYERS} players.`);
+  }
   if (room.players.some((entry) => sameName(entry.name, player.name))) {
     throw new RoomError(
       409,
@@ -77,7 +81,7 @@ export function removePlayer(
   return {
     ...room,
     active: Object.fromEntries(keptSessions),
-    chat: [...room.chat, { player: SYSTEM_PLAYER_ID, text, time: Date.now() }],
+    chat: appendChat(room.chat, { player: SYSTEM_PLAYER_ID, text, time: Date.now() }),
     players,
     // Someone left on their own must choose to start again, not be launched into a solo game.
     ready: players.length > 1 ? ensureReadyMap({ ...room, players }) : {},

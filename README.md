@@ -6,7 +6,7 @@ Stupefy is a card game application built with Nuxt 4, Vue 3, and Socket.IO. The 
 
 The original app was a Node.js backend hosted on Google Cloud at [stupefy.fun](https://stupefy.fun/), serving a compiled React build. It has been restructured into a Nuxt application with Nitro server routes replacing the old Express layer and Vue components replacing the React frontend.
 
-The lobby flow, waiting room, and gameplay board are all running in Vue. Some character special abilities are still being implemented.
+The lobby flow, waiting room, and gameplay board are all running in Vue.
 
 The original frontend source was recovered from the production source map and is stored in [`.recovered-react/`](.recovered-react) as the migration reference.
 
@@ -110,5 +110,4 @@ Two notes regarding the current setup:
 Some features are still in progress:
 
 - A game nobody finishes keeps its room name until it has been idle for 2 days.
-- Rules and functionality are not explained in the UI. See [`docs/game-rules.md`](docs/game-rules.md) for how winning, rounds and absent players work.
-- Some character special abilities are not yet functional. See [`docs/character-power-audit.md`](docs/character-power-audit.md) for the current status.
+- Rules and functionality are not explained in the UI. See [`docs/game-rules.md`](docs/game-rules.md) for how winning, rounds, card wording and absent players work.

@@ -34,10 +34,10 @@ Mad-Eye, Holly Wand and House Ghosts do nothing, and several powers are limited.
 
 ## Acceptance criteria
 
-- [ ] Each power matches its printed card and has a test.
-- [ ] No message promises a missing feature.
-- [ ] The status docs match the code.
+- [x] Each power matches its printed card and has a test.
+- [x] No message promises a missing feature.
+- [x] The status docs match the code.
 
 ## Issue Status
 
-Open
+Closed

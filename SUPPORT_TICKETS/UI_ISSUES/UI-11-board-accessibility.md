@@ -33,11 +33,11 @@ Dialogs, card buttons and Apparate targets lack the semantics needed without a m
 
 ## Acceptance criteria
 
-- [ ] A full turn can be played by keyboard alone.
-- [ ] Every card, dialog and icon button has an accessible name.
-- [ ] Text contrast meets WCAG AA.
-- [ ] Enabled and disabled End turn are clearly different.
+- [x] A full turn can be played by keyboard alone.
+- [x] Every card, dialog and icon button has an accessible name.
+- [x] Text contrast meets WCAG AA.
+- [x] Enabled and disabled End turn are clearly different.
 
 ## Issue Status
 
-Open
+Closed

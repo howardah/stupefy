@@ -34,11 +34,11 @@ Remove internal IDs, phases and migration messages, and tell players what to do 
 
 ## Acceptance criteria
 
-- [ ] No player ID, phase ID or target ID is visible.
-- [ ] On your turn, the UI states what you can do and how many draws remain.
-- [ ] No message mentions porting, legacy code or migration.
-- [ ] `/play` loads without a hydration warning.
+- [x] No player ID, phase ID or target ID is visible.
+- [x] On your turn, the UI states what you can do and how many draws remain.
+- [x] No message mentions porting, legacy code or migration.
+- [x] `/play` loads without a hydration warning.
 
 ## Issue Status
 
-Open
+Closed

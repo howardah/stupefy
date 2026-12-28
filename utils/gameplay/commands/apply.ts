@@ -2,7 +2,8 @@ import type { BoardViewState, GameState } from "../../types";
 import { createBoardViewState } from "../bootstrap";
 import { moveResolutionsToLog } from "../log";
 import { finishDecidedGame } from "../outcome";
-import type { PushAlert } from "../rules/shared";
+import { type PushAlert, refillLockhart } from "../rules/shared";
+import { pruneSelections } from "../selection";
 import { createGameStatePatch, getGameplaySyncSignature } from "../sync";
 import {
   apparate,
@@ -22,8 +23,10 @@ import {
 } from "./turn-actions";
 import type { CommandAlert, CommandResult, GameplayCommand } from "./types";
 
-/** Runs after every move: files results, ends a decided game and passes on a dead player's turn. */
+/** Runs after every move: tidies selections, refills Lockhart, files results, ends a decided game and passes on a dead player's turn. */
 function settle(board: BoardViewState) {
+  pruneSelections(board);
+  refillLockhart(board);
   moveResolutionsToLog(board);
   finishDecidedGame(board);
   passTurnFromDeadPlayer(board);

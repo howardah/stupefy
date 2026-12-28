@@ -106,7 +106,7 @@ export const CHARACTER_CATALOG: CharacterCatalogEntry[] = [
     shortName: "Harry",
     house: "G",
     health: 3,
-    maxHealth: 4,
+    maxHealth: 3,
     power: {},
   },
   {

@@ -73,6 +73,7 @@ function startFreeStupefy(state: BoardViewState, subject: PlayerState, selfDamag
     return false;
   }
 
+  state.turnCycle.used.push("dobby_stupefy");
   if (selfDamage) {
     applyDamage(state, instigator, 1, { source: "dobby" });
   }

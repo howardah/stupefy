@@ -31,11 +31,11 @@ const hasWon = computed(() => props.outcome.winners.includes(props.playerId));
 <template>
   <section class="stu-panel space-y-5 p-5 sm:p-6" aria-labelledby="outcome-title">
     <div>
-      <div class="text-xs uppercase tracking-[0.22em] text-[rgba(33,22,15,0.55)]">
+      <div class="text-xs uppercase tracking-[0.22em] text-ink-soft">
         {{ hasWon ? "You won" : "You lost" }}
       </div>
       <h2 id="outcome-title" class="text-3xl font-semibold">{{ HEADLINES[outcome.side] }}</h2>
-      <p class="text-[rgba(33,22,15,0.72)]">{{ REASONS[outcome.side] }}</p>
+      <p class="text-ink-soft">{{ REASONS[outcome.side] }}</p>
     </div>
 
     <ul class="grid gap-2 sm:grid-cols-2">
@@ -51,9 +51,9 @@ const hasWon = computed(() => props.outcome.winners.includes(props.playerId));
       >
         <div class="min-w-0">
           <div class="truncate font-semibold">{{ player.name }}</div>
-          <div class="text-sm text-[rgba(33,22,15,0.72)]">
+          <div class="text-sm text-ink-soft">
             <span class="capitalize">{{ player.role }}</span>
-            · {{ getPrimaryCharacter(player)?.shortName }} ·
+            · {{ getPrimaryCharacter(player)?.shortName ?? "No character" }} ·
             {{ deadPlayers.includes(player.id) ? "dead" : "survived" }}
           </div>
         </div>

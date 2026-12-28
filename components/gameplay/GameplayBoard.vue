@@ -8,21 +8,22 @@ import type {
   PlayerState,
   PopupState,
 } from "~/utils/types";
+import type { TargetContext } from "~/utils/gameplay/board-ui";
+import { isChoosing } from "~/utils/gameplay/core";
+import type { PlayerStatus } from "~/utils/gameplay/status";
 
-defineProps<{
+const props = defineProps<{
   actions: PopupState;
   absentPlayers: PlayerState[];
   boardState: BoardViewState;
   canEndTurn: boolean;
-  currentPlayer: PlayerState | null;
-  isDebugMode: boolean;
   logEntries: GameLogEntry[];
   nextTurn: number | null;
+  /** In seating order, starting with the viewer. */
   orderedPlayers: PlayerState[];
   powerActions: Array<{ id: string; label: string }>;
-  roomName: string;
+  status: PlayerStatus;
   targets: GameplayTarget[];
-  waitingFor: string;
 }>();
 
 const emit = defineEmits<{
@@ -37,94 +38,91 @@ const emit = defineEmits<{
   endTurn: [];
   resetBoard: [];
   skipAbsent: [playerId: number];
-  toggleCards: [];
   usePowerAction: [id: string];
 }>();
 
-function onChooseAction(value: string, index: number) {
-  emit("chooseAction", value, index);
-}
+const viewer = computed(() => props.orderedPlayers[0]);
+const opponents = computed(() => props.orderedPlayers.slice(1));
+const context = computed<TargetContext>(() => ({
+  deadPlayers: props.boardState.deadPlayers,
+  orderedPlayers: props.orderedPlayers,
+  targets: props.targets,
+  viewerId: props.boardState.playerId,
+}));
 
-function onClickHand(playerId: number, card: GameCard, cardIndex: number) {
-  emit("clickHand", playerId, card, cardIndex);
-}
-
-function onClickTableau(playerId: number, card: GameCard) {
-  emit("clickTableau", playerId, card);
-}
+/** At the start of a turn most cards can be picked, so marking them all would say nothing. */
+const isPicking = computed(
+  () => !["initial", "stuck-in-azkaban"].includes(props.boardState.turnCycle.phase),
+);
 </script>
 
 <template>
-  <div class="relative">
-    <GameplayAction
-      v-if="actions.message"
-      :actions="actions"
-      :running="boardState.running"
-      :waiting-for="waitingFor"
-      @choose="onChooseAction"
-    />
+  <GameplayChooseCharacter
+    v-if="viewer && isChoosing(viewer)"
+    :player="viewer"
+    @choose="emit('chooseCharacter', $event)"
+    @refresh="emit('resetBoard')"
+  />
+  <GameplayCardPreview />
 
-    <GameplayChooseCharacter
-      v-if="orderedPlayers[0] && Array.isArray(orderedPlayers[0].character)"
-      :player="orderedPlayers[0]"
-      @choose="emit('chooseCharacter', $event)"
-      @refresh="emit('resetBoard')"
-    />
+  <div class="stu-board">
+    <slot />
+    <GameplayAbsence :players="absentPlayers" @skip="emit('skipAbsent', $event)" />
 
-    <GameplayCardPreview />
-
-    <!-- Room to scroll the last row clear of the prompt, which sits over the bottom of the page. -->
-    <div class="space-y-6" :class="{ 'pb-64': actions.message }">
-      <GameplayAbsence :players="absentPlayers" @skip="emit('skipAbsent', $event)" />
-
-      <GameplaySidebar
-        :board-state="boardState"
-        :can-end-turn="canEndTurn"
-        :current-player="currentPlayer"
-        :is-debug-mode="isDebugMode"
-        :log-entries="logEntries"
-        :next-turn="nextTurn"
-        :players="orderedPlayers"
-        :power-actions="powerActions"
-        :room-name="roomName"
-        @end-turn="emit('endTurn')"
-        @reset-board="emit('resetBoard')"
-        @toggle-cards="emit('toggleCards')"
-        @use-power-action="emit('usePowerAction', $event)"
-      />
-
-      <div class="grid gap-4 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
-        <UCard class="stu-panel">
-          <template #header>
-            <div class="text-xs uppercase tracking-[0.2em] text-[rgba(33,22,15,0.55)]">Deck</div>
-          </template>
-          <GameplayCardDeck
-            :deck="boardState.deck"
-            :targets="targets"
-            @click-pile="emit('clickDeckPile', $event)"
-          />
-        </UCard>
-
-        <GameplayTable
-          :table="boardState.table"
-          :targets="targets"
-          @click-card="emit('clickTable', $event)"
-        />
-      </div>
-
-      <GameplayPlayer
-        v-for="(player, index) in orderedPlayers"
+    <!-- The order here is the turn order, so there is no separate list of turns. -->
+    <ul
+      aria-label="Other players, in turn order"
+      class="grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))]"
+    >
+      <GameplayOpponent
+        v-for="(player, position) in opponents"
         :key="player.id"
         :board-state="boardState"
-        :index="index"
+        :context="context"
+        :index="position + 1"
+        :is-picking="isPicking"
+        :next-turn="nextTurn"
         :player="player"
-        :players="orderedPlayers"
-        :targets="targets"
-        @click-character="emit('clickCharacter', $event)"
-        @click-hand="onClickHand"
-        @click-tableau="onClickTableau"
         @click-apparate="emit('clickApparate', $event)"
+        @click-character="emit('clickCharacter', $event)"
+        @click-hand="(id, card, cardIndex) => emit('clickHand', id, card, cardIndex)"
+        @click-tableau="(id, card) => emit('clickTableau', id, card)"
       />
+    </ul>
+
+    <div class="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+      <GameplayTable
+        :table="boardState.table"
+        :targets="targets"
+        @click-card="emit('clickTable', $event)"
+      />
+      <GameplaySelf
+        v-if="viewer"
+        :board-state="boardState"
+        :context="context"
+        :is-picking="isPicking"
+        :player="viewer"
+        @click-character="emit('clickCharacter', $event)"
+        @click-tableau="(id, card) => emit('clickTableau', id, card)"
+      />
+      <GameplayLog class="md:max-lg:col-span-2" :entries="logEntries" />
     </div>
   </div>
+
+  <GameplayDock
+    v-if="viewer"
+    :actions="actions"
+    :board-state="boardState"
+    :can-end-turn="canEndTurn"
+    :context="context"
+    :player="viewer"
+    :power-actions="powerActions"
+    :status="status"
+    :targets="targets"
+    @choose-action="(value, index) => emit('chooseAction', value, index)"
+    @click-deck-pile="emit('clickDeckPile', $event)"
+    @click-hand="(card, cardIndex) => emit('clickHand', viewer!.id, card, cardIndex)"
+    @end-turn="emit('endTurn')"
+    @use-power-action="emit('usePowerAction', $event)"
+  />
 </template>

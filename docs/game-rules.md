@@ -17,13 +17,33 @@ The role cards set the goals:
 - If everyone dies at once, the Minister is dead, so the Death Eaters win.
 - In games with two Werewolves, only the last one standing can win as a Werewolf.
 - Garroting Gas and Dementors count as one moment: every target answers before a winner is declared.
-- A game without a Minister, such as a solo test game, never ends by itself.
+- A game without a Minister never ends by itself. The app always deals one.
 
 The rules live in `utils/gameplay/outcome.ts`. A finished game shows every role and accepts no more moves. "Play again" reopens the same waiting room with the same seats.
 
 ## Rounds
 
 A round runs from the start of one of a player's turns to the start of their next. Harry Potter's power spares him once per round, so it is ready again when his own turn starts.
+
+## Players
+
+A game takes 2 to 9 players. The limits live in `utils/room-limits.ts`.
+
+## Reading the cards
+
+Where a card leaves room for doubt, the game does this:
+
+- **Gray cards (Minerva):** cards with a gray border, so spells but not wands and other purple cards.
+- **At any point (Neville, Molly):** also on other players' turns and while under attack, but not while a death is being settled.
+- **Voldemort:** heals two and gains two more life points per death, up to the seven wands on his card, or eight as Minister.
+- **"All the cards of that player" (Umbridge, Molly's heir):** the hand and the cards in front of them.
+- **Draco:** takes a card after any hit from another player, not only Stupefy.
+- **Bellatrix:** two Protego cards are needed against her Stupefy only. One stops her Garroting Gas.
+- **Holly Wand:** saves the last life point from a Stupefy cast by the Yew Wand's holder.
+- **Dumbledore:** on his turn, cards in front of others do nothing, including the Deathly Hallows, Holly Wand and Vanishing Cabinet.
+- **Resurrection Stone:** taking a discard replaces a draw. Borrowing a dead player's power does not, and it lasts until the holder's next turn.
+- **Tonks and Mad-Eye:** Mad-Eye sees Death Eaters only. Tonks cannot copy him.
+- **Dead players:** have no further part in the game. No card mentions a ghost ability.
 
 ## Felix Felicis
 

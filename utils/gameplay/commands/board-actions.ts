@@ -27,6 +27,7 @@ import {
 import { handleRuleTableauClick, handleRuleTableClick } from "../rules/table-handler";
 import { getAvailableTargets, getCardTargets } from "../targeting";
 import { cycleCleanse } from "../turn-cycle";
+import { giveProtego, isOfferingProtego } from "./anytime-powers";
 import {
   discardSelectedCards,
   placeSelectedCardOnTableau,
@@ -116,6 +117,12 @@ function clickCharacter(state: BoardViewState, playerId: number, pushAlert: Push
     return;
   }
 
+  const viewer = viewerPlayer(state);
+  if (viewer && isOfferingProtego(state, viewer)) {
+    giveProtego(state, viewer, target);
+    return;
+  }
+
   if (canPlaceOnTableau(state)) {
     placeSelectedCardOnTableau(state, playerId, pushAlert);
     return;
@@ -145,14 +152,14 @@ function drawForTurn(state: BoardViewState, player: PlayerState, pushAlert: Push
   const { turnCycle } = state;
   turnCycle.draw = Math.max(0, turnCycle.draw - 1);
 
-  if (
-    hasPower(player, "cedric_diggory") &&
-    !turnCycle.used.includes("cedric_bonus") &&
-    drawnCard.house === "H" &&
-    turnCycle.draw <= 1
-  ) {
-    turnCycle.draw += 1;
-    turnCycle.used.push("cedric_bonus");
+  if (hasPower(player, "cedric_diggory")) {
+    // Only his two opening draws count, not extra ones from cards such as Honeydukes.
+    const drawn = turnCycle.used.filter((entry) => entry === "cedric_draw").length;
+    if (drawn < 2 && drawnCard.house === "H" && !turnCycle.used.includes("cedric_bonus")) {
+      turnCycle.draw += 1;
+      turnCycle.used.push("cedric_bonus");
+    }
+    turnCycle.used.push("cedric_draw");
   }
 
   if (

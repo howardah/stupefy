@@ -28,10 +28,10 @@ Games can start with 1 or 10+ players, who then get no roles.
 
 ## Acceptance criteria
 
-- [ ] A single player cannot start a game and is told why.
-- [ ] A tenth player gets a clear "room is full" message.
-- [ ] Tests cover both limits.
+- [x] A single player cannot start a game and is told why.
+- [x] A tenth player gets a clear "room is full" message.
+- [x] Tests cover both limits.
 
 ## Issue Status
 
-Open
+Closed

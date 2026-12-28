@@ -1,7 +1,6 @@
 import type {
   GameEventBystanderKey,
   GameEvent,
-  GameplayTarget,
   PlayerState,
   PopupOption,
   PopupState,
@@ -22,10 +21,16 @@ export function isMollyPrompt(event: GameEvent | null | undefined): boolean {
   return Boolean(event?.popup?.options.some((option) => option.function === "molly"));
 }
 
-function getPromptHint(event: GameEvent): string {
-  if (isMollyPrompt(event)) return "Click another player's character, or choose skip.";
+/** The prompt one target has to answer. Some targets have an extra option of their own. */
+export function promptFor(event: GameEvent, playerId: number): PopupState | undefined {
+  if (!event.target.includes(playerId)) return undefined;
+  return event[`popup-${playerId}`] ?? event.popup;
+}
 
-  const options = event.popup?.options.map((option) => option.function) ?? [];
+function getPromptHint(event: GameEvent, popup: PopupState): string {
+  if (isMollyPrompt(event)) return "Choose another player's character, or skip.";
+
+  const options = popup.options.map((option) => option.function);
   if (options.includes("playProtego") || options.includes("playStupefy")) {
     return "To defend, select a card from your hand first, then choose an option.";
   }
@@ -35,11 +40,11 @@ function getPromptHint(event: GameEvent): string {
 
   switch (event.cardType) {
     case "azkaban":
-      return "Click the draw pile to draw a card.";
+      return "Choose the draw pile to draw a card.";
     case "diagon_alley":
-      return "Click a card on the table to take it.";
+      return "Choose a card on the table to take it.";
     case "felix_felicis":
-      return "Click one or two characters, then choose an option.";
+      return "Choose one or two characters, then an option.";
     default:
       return "Choose what happens next.";
   }
@@ -50,9 +55,8 @@ export function getPopupState(events: GameEvent[] | undefined, playerId: number)
   const event = events?.find((entry) => !isResolutionEvent(entry));
   if (!event) return { message: "", options: [] };
 
-  if (event.target.includes(playerId) && event.popup) {
-    return { ...event.popup, hint: getPromptHint(event), isBystander: false };
-  }
+  const prompt = promptFor(event, playerId);
+  if (prompt) return { ...prompt, hint: getPromptHint(event, prompt), isBystander: false };
 
   const bystanderKey: GameEventBystanderKey = `bystanders-${playerId}`;
   const popup = event[bystanderKey] ?? event.bystanders;
@@ -96,7 +100,7 @@ export function resolveSystemEvent(
     case "stupefy":
       return createResolutionEvent(resolutionText, targets);
     case "diagon_alley":
-      return createResolutionEvent("Everyone‘s taken their card.", targets);
+      return createResolutionEvent("Everyone's taken their card.", targets);
     case "garroting_gas":
       return createResolutionEvent("The Garroting Gas has cleared!", targets);
     case "dementors":
@@ -153,20 +157,20 @@ export function protegoOptions(
   if (player.power.includes("mundungus_fletcher")) {
     popupOptions.push({
       label: "Try to hide as Mundungus",
-      function: "houseHide",
+      function: "mundungusHide",
     });
   }
 
   if (cardsIncludeName(player.tableau, "vanishing_cabinet")) {
     popupOptions.push({
-      label: "Try to hide in your vanishing cabinet!",
+      label: "Try to hide in your Vanishing Cabinet",
       function: "houseHide",
     });
   }
 
   if (cardsIncludeName(player.tableau, "invisibility_cloak")) {
     popupOptions.push({
-      label: "Try to hide with your invisibility cloak!",
+      label: "Try to hide with your Invisibility Cloak",
       function: "invisibilityHide",
     });
   }
@@ -177,7 +181,7 @@ export function protegoOptions(
   ) {
     popupOptions = [
       {
-        label: "Hide, invisible, in your vanishing cabinet.",
+        label: "Hide, invisible, in your Vanishing Cabinet",
         function: "clearEvent",
       },
     ];
@@ -185,8 +189,3 @@ export function protegoOptions(
 
   return popupOptions;
 }
-
-export const targetTokensForEvent = (event: GameEvent): GameplayTarget[] => {
-  if (event.cardType === "resolution") return [];
-  return [];
-};

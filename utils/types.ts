@@ -40,6 +40,7 @@ export type CharacterPowerName = (typeof CHARACTER_POWER_NAMES)[number];
 
 export const TURN_CYCLE_USED_ENTRIES = [
   "cedric_bonus",
+  "cedric_draw",
   "dobby_stupefy",
   "fred_and_george",
   "james_potter",
@@ -155,6 +156,7 @@ export const TURN_CYCLE_PHASES = [
 export type TurnCyclePhase = (typeof TURN_CYCLE_PHASES)[number];
 export type TurnCyclePlayerKey = `id${number}`;
 export type GameEventBystanderKey = `bystanders-${number}`;
+export type GameEventPopupKey = `popup-${number}`;
 
 export function isCharacterPowerName(value: string | undefined): value is CharacterPowerName {
   return typeof value === "string" && CHARACTER_POWER_NAMES.includes(value as CharacterPowerName);
@@ -172,6 +174,9 @@ export function toTurnActionName(
 export interface CardPower {
   [key: string]: boolean | number | string | undefined;
 }
+
+/** How large a card is drawn. `mini` and `pile` stay small on phones. */
+export type CardSize = "hand" | "mini" | "pile" | "small";
 
 export interface GameCard {
   /** Set on placeholders the server sends in place of cards the viewer may not see. */
@@ -230,6 +235,8 @@ export interface TurnCycle {
 }
 
 export interface TurnCyclePlayerState {
+  /** Set while Molly is choosing who gets her Protego outside her turn. */
+  action?: "molly_protego";
   cards: GameCard[];
   choice?: string;
 }
@@ -284,6 +291,7 @@ export interface RealtimeEventMap {
 export type GameplayTarget =
   | "between-characters"
   | "characters"
+  | "dead-characters"
   | "discard"
   | "draw"
   | "hand"
@@ -320,6 +328,8 @@ export interface GameEvent {
   table?: GameCard[];
   target: Array<number | string>;
   [key: GameEventBystanderKey]: PopupState | undefined;
+  /** Replaces `popup` for a target with different options, such as a Vanishing Cabinet. */
+  [key: GameEventPopupKey]: PopupState | undefined;
 }
 
 /** A result everyone can read back later. The stored entry also keeps the wording for its targets. */

@@ -1,7 +1,7 @@
 import type { BoardViewState, GameEvent } from "../../types";
 import { isCharacterPowerName } from "../../types";
 import { getPrimaryCharacter, isAlive } from "../core";
-import { isResolutionEvent } from "../events";
+import { isResolutionEvent, promptFor } from "../events";
 import { getPowerActions } from "../power-actions";
 import { handleRulePopupChoice } from "../rules/popup-handler";
 import {
@@ -13,10 +13,12 @@ import {
 } from "../rules/shared";
 import {
   canPlayerEndTurn,
+  cycleCleanse,
   endTurnState,
   incrementTurn,
   setupTurnCycleForTurn,
 } from "../turn-cycle";
+import { healWithNeville, offerProtego } from "./anytime-powers";
 import { discardSelectedCards } from "./selections";
 
 const NOT_AVAILABLE = "That action is no longer available.";
@@ -65,8 +67,7 @@ function choosePopupOption(
   pushAlert: PushAlert,
 ) {
   const [event] = state.events;
-  const isOffered =
-    event?.target.includes(state.playerId) && event.popup?.options[index]?.function === action;
+  const isOffered = event && promptFor(event, state.playerId)?.options[index]?.function === action;
 
   if (!isOffered) {
     pushAlert(NOT_AVAILABLE, "info");
@@ -107,22 +108,21 @@ function activatePower(state: BoardViewState, power: string, pushAlert: PushAler
     case "james_potter":
       drawWithJames(state, pushAlert);
       return;
-    case "neville_longbottom": {
-      const character = getPrimaryCharacter(viewerPlayer(state)!)!;
-      character.health = Math.min(character.health + 1, character.maxHealth);
-      discardSelectedCards(state, pushAlert);
+    case "neville_longbottom":
+      healWithNeville(state, viewerPlayer(state)!);
       return;
-    }
+    case "molly_protego":
+      offerProtego(state, viewerPlayer(state)!);
+      return;
     case "minerva_mchonagall":
       discardSelectedCards(state, pushAlert);
       state.turnCycle.draw += 2;
       state.turnCycle.used.push("minerva_mchonagall");
       resetTurnSelection(state);
       return;
-    case "dobby_stupefy":
-    case "dobby_punish_stupefy":
-      state.turnCycle.used.push("dobby_stupefy");
-      break;
+    case "cancel":
+      state.turnCycle = cycleCleanse(state.turnCycle, state.players, state.turn);
+      return;
     default:
       break;
   }
@@ -152,10 +152,7 @@ function passTurn(state: BoardViewState, keptEvents: GameEvent[] = []): string |
 
 function endTurn(state: BoardViewState, pushAlert: PushAlert) {
   if (!canPlayerEndTurn(state)) {
-    pushAlert(
-      "You can only end your turn from the initial phase or after losing a turn in Azkaban.",
-      "info",
-    );
+    pushAlert("Finish or cancel what you are doing before you end your turn.", "info");
     return;
   }
 

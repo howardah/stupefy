@@ -9,7 +9,9 @@ import type {
   TurnCyclePlayerKey,
 } from "../types";
 import { getAwayPlayers } from "./absence";
+import { promptFor } from "./events";
 import { viewLog } from "./log";
+import { hasPower } from "./powers";
 
 interface ViewOptions {
   /** Debug mode only: skips redaction so every hand, role and the deck are open. */
@@ -22,9 +24,12 @@ function concealCards(cards: GameCard[]): GameCard[] {
 }
 
 function canSeeRole(state: GameState, player: PlayerState, viewerId: number): boolean {
+  const viewer = state.players.find((entry) => entry.id === viewerId);
   return (
     player.id === viewerId ||
     player.role === "minister" ||
+    // "Using his magical eye, Moody can see who the Death Eaters are."
+    (player.role === "death eater" && hasPower(viewer, "mad-eye_moody")) ||
     Boolean(state.outcome) ||
     Boolean(state.deadPlayers?.includes(player.id))
   );
@@ -49,7 +54,7 @@ function viewEvent(event: GameEvent, viewerId: number): GameEvent {
   const view: GameEvent = { cardType: event.cardType, target: event.target };
 
   if (event.target.includes(viewerId)) {
-    view.popup = event.popup;
+    view.popup = promptFor(event, viewerId);
     return view;
   }
 

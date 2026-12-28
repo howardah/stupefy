@@ -1,6 +1,6 @@
 import type { BoardViewState, GameCard, GameplayTarget, PlayerState } from "../types";
-import { getPrimaryCharacter, isAlive } from "./core";
-import { ignoresOpposingTableau } from "./powers";
+import { isAlive } from "./core";
+import { hasPower, ignoresOpposingTableau } from "./powers";
 
 export interface TargetContext {
   deadPlayers: number[];
@@ -56,7 +56,7 @@ export function checkPlayerDistance(
     }
   }
 
-  if (getPrimaryCharacter(activePlayer)?.fileName === "remus_lupin") {
+  if (hasPower(activePlayer, "remus_lupin")) {
     range += 1;
   }
 
@@ -119,7 +119,7 @@ export function isCharacterTargetClickable(player: PlayerState, context: TargetC
   const { targets, viewerId } = context;
 
   if (!isAlive(player, context.deadPlayers)) {
-    return false;
+    return player.id !== viewerId && targets.includes("dead-characters");
   }
 
   if (targets.includes("range") && !checkPlayerDistance(context, player.id, 1)) {

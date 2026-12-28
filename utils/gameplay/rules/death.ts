@@ -2,12 +2,16 @@ import type { BoardViewState, GameEvent, PlayerState } from "../../types";
 import { cardsIndexName, getPrimaryCharacter, isAlive } from "../core";
 import { createResolutionEvent, deathCheck, isMollyPrompt, isResolutionEvent } from "../events";
 import { cycleCleanse } from "../turn-cycle";
+import { drinkButterbeer } from "./butterbeer";
 import {
   clearCurrentEvent,
   cloneDeckState,
   createDeathPrompt,
+  maybeRewardHermione,
   restoreTurnCycleAfterDeath,
 } from "./shared";
+
+const VOLDEMORT_MAX_HEALTH = 7;
 
 function getDyingPlayers(state: BoardViewState) {
   const dyingIds = deathCheck(state.players, state.deadPlayers);
@@ -62,7 +66,7 @@ function applyFinalDeathConsequences(state: BoardViewState, player: PlayerState)
 
   state.events.push(
     createResolutionEvent(
-      "You are now out, but you can still influence the game! As a House Ghost, you may empower another player each turn.",
+      "You are out of the game, but you can stay and watch how it ends.",
       [player.id],
       `${getPrimaryCharacter(player)?.shortName || player.name} has been defeated.`,
     ),
@@ -76,8 +80,13 @@ function applyFinalDeathConsequences(state: BoardViewState, player: PlayerState)
     ) {
       const character = getPrimaryCharacter(powerPlayer);
       if (character) {
-        character.health += 1;
-        character.maxHealth += 1;
+        // "Voldemort unlocks two wands and heals for two life points", up to the seven printed.
+        const limit = VOLDEMORT_MAX_HEALTH + (powerPlayer.role === "minister" ? 1 : 0);
+        character.maxHealth = Math.max(
+          character.maxHealth,
+          Math.min(character.maxHealth + 2, limit),
+        );
+        character.health = Math.min(character.health + 2, character.maxHealth);
       }
     }
 
@@ -90,13 +99,13 @@ function applyFinalDeathConsequences(state: BoardViewState, player: PlayerState)
     }
   }
 
-  if (player.hand.length > 0) {
+  if (player.hand.length + player.tableau.length > 0) {
     if (player.power.includes("molly_weasley")) {
       state.events.unshift(
         createDeathPrompt(
           "You can choose a player to give your cards to or decide to pass.",
           player,
-          [{ label: "skip", function: "molly" }],
+          [{ label: "Skip", function: "molly" }],
           "Molly has died and is choosing who to will her cards to.",
         ),
       );
@@ -112,7 +121,7 @@ function applyFinalDeathConsequences(state: BoardViewState, player: PlayerState)
     );
 
     if (umbridge) {
-      umbridge.hand.unshift(...player.hand.splice(0));
+      umbridge.hand.unshift(...player.hand.splice(0), ...player.tableau.splice(0));
     }
   }
 
@@ -132,9 +141,8 @@ function trySelfRescue(state: BoardViewState, player: PlayerState): boolean {
     deck.serveCards(player.hand.splice(butterbeerIndex, 1));
     state.deck = deck;
 
-    if (character) {
-      character.health += 1;
-    }
+    drinkButterbeer(player);
+    maybeRewardHermione(state, player);
 
     state.events.push(
       createResolutionEvent(
@@ -199,7 +207,7 @@ function applyAdvancedDeaths(state: BoardViewState, lilyDeclined = false) {
 }
 
 function settleMollyEstate(state: BoardViewState, molly: PlayerState, heir?: PlayerState) {
-  heir?.hand.unshift(...molly.hand.splice(0));
+  heir?.hand.unshift(...molly.hand.splice(0), ...molly.tableau.splice(0));
 
   const deck = cloneDeckState(state);
   deck.serveCards(molly.hand.splice(0));

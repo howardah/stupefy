@@ -53,7 +53,7 @@ test("Butterbeer at full health is refused and stays in the hand", () => {
   const game = gameWith("butterbeer");
   const { alerts, state } = play(game, select, [11, { type: "character", playerId: 11 }]);
 
-  expect(alerts).toEqual(["This player is already at max health."]);
+  expect(alerts).toEqual(["You are already at full health."]);
   expect(findPlayer(state, 11).hand.map((card) => card.id)).toEqual([CARD]);
   expectNoCardLost(game, state);
 });

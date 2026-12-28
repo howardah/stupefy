@@ -6,8 +6,9 @@ import { newRoom } from "../new-room";
 import { isGameRoomActive, isWaitingRoomAvailable } from "../room-lifecycle";
 import { RoomError } from "../room-error";
 import { normalizeRoomKey } from "../room";
+import { MAX_PLAYERS, MIN_PLAYERS } from "../room-limits";
 import { readGameRoom } from "../storage/game-rooms";
-import { areAllPlayersReady, ensureReadyMap, playersForGame } from "./lifecycle";
+import { appendChat, areAllPlayersReady, ensureReadyMap, playersForGame } from "./lifecycle";
 import {
   addPlayer,
   assertCanRemove,
@@ -31,6 +32,10 @@ interface EntryResult {
 
 const WELCOME_MESSAGE =
   "Once everyone has joined the room, each player can click Ready. The game launches automatically once everyone is ready.";
+
+const ROOM_TAKEN = "This room already exists and is still active. Join it, or choose another name.";
+const ROOM_TOO_SIMILAR =
+  "That name is too similar to an active room. Capitals, spaces and punctuation do not count, so choose another name.";
 
 const REMATCH_MESSAGE = "The last game is over. Click Ready to play again.";
 
@@ -107,7 +112,8 @@ async function makeWaitRoom(request: EntryRequest): Promise<EntryResult> {
 
   await updateWaitingRoom(request.room, async (current) => {
     if (await isRoomTaken(request.room, current)) {
-      throw new RoomError(409, "This room already exists and is still active.");
+      const isSameName = current?.roomName === request.room;
+      throw new RoomError(409, isSameName ? ROOM_TAKEN : ROOM_TOO_SIMILAR);
     }
 
     const now = Date.now();
@@ -172,8 +178,17 @@ async function updateReadyStatus(session: PlayerSession, isReady: boolean) {
 
 async function addChat(session: PlayerSession, text: string) {
   return changeRoom(session, (room) => ({
-    chat: [...room.chat, { player: session.playerId, text, time: Date.now() }],
+    chat: appendChat(room.chat, { player: session.playerId, text, time: Date.now() }),
   }));
+}
+
+function assertPlayerCount({ players }: WaitingRoomState) {
+  if (players.length < MIN_PLAYERS) {
+    throw new RoomError(409, `A game needs at least ${MIN_PLAYERS} players.`);
+  }
+  if (players.length > MAX_PLAYERS) {
+    throw new RoomError(409, `A game can have at most ${MAX_PLAYERS} players.`);
+  }
 }
 
 async function startWaitRoomGame(session: PlayerSession): Promise<GameState> {
@@ -184,6 +199,7 @@ async function startWaitRoomGame(session: PlayerSession): Promise<GameState> {
     return existingGame;
   }
 
+  assertPlayerCount(room);
   if (!areAllPlayersReady(room) || !isWaitingRoomAvailable(room)) {
     throw new RoomError(
       409,
@@ -226,7 +242,7 @@ async function reopenWaitRoom(session: PlayerSession) {
       ...room,
       active: {},
       activeUpdatedAt: {},
-      chat: [...room.chat, { player: SYSTEM_PLAYER_ID, text: REMATCH_MESSAGE, time: now }],
+      chat: appendChat(room.chat, { player: SYSTEM_PLAYER_ID, text: REMATCH_MESSAGE, time: now }),
       expiresAt: undefined,
       gameRoomKey: undefined,
       last_updated: now,

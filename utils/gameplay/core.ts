@@ -32,17 +32,19 @@ export function playerIndex(players: PlayerState[], id: number): number {
   return players.findIndex((player) => player.id === id);
 }
 
+/** The character in play, or null while the player is still choosing one. */
 export function getPrimaryCharacter(player: PlayerState): CharacterCard | null {
-  if (Array.isArray(player.character)) {
-    return player.character[0] ?? null;
-  }
+  return Array.isArray(player.character) ? null : (player.character ?? null);
+}
 
-  return player.character ?? null;
+/** Still deciding between the characters they were dealt. */
+export function isChoosing(player: PlayerState): boolean {
+  return Array.isArray(player.character);
 }
 
 export function isAlive(player: PlayerState, deadPlayers: number[] = []): boolean {
-  const character = getPrimaryCharacter(player);
-  return Boolean(character && character.health > 0) && !deadPlayers.includes(player.id);
+  const hasHealth = isChoosing(player) || (getPrimaryCharacter(player)?.health ?? 0) > 0;
+  return hasHealth && !deadPlayers.includes(player.id);
 }
 
 export function cloneDeck(deck: DeckState): DeckState {

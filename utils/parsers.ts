@@ -3,6 +3,7 @@ import type {
   CardPower,
   DeckState,
   GameEventBystanderKey,
+  GameEventPopupKey,
   GameCard,
   GameEvent,
   GameState,
@@ -84,8 +85,8 @@ function isTurnCyclePlayerKey(key: string): key is TurnCyclePlayerKey {
   return /^id\d+$/.test(key);
 }
 
-function isGameEventBystanderKey(key: string): key is GameEventBystanderKey {
-  return /^bystanders-\d+$/.test(key);
+function isPlayerPopupKey(key: string): key is GameEventBystanderKey | GameEventPopupKey {
+  return /^(bystanders|popup)-\d+$/.test(key);
 }
 
 function isCharacterPowerName(value: unknown): value is PlayerState["power"][number] {
@@ -225,6 +226,7 @@ function asTurnCycle(value: unknown): TurnCycle {
     }
 
     turnCycle[key] = {
+      ...(entry.action === "molly_protego" && { action: entry.action }),
       cards: Array.isArray(entry.cards) ? entry.cards.map(asGameCard) : [],
       choice: typeof entry.choice === "string" ? entry.choice : undefined,
     } satisfies TurnCyclePlayerState;
@@ -245,12 +247,12 @@ function asPopupState(value: unknown): PopupState | undefined {
 function asGameEvent(value: unknown): GameEvent {
   if (!isObject(value)) return { target: [] };
 
-  const bystanderPopups = Object.fromEntries(
+  const playerPopups = Object.fromEntries(
     Object.entries(value)
-      .filter(([key]) => isGameEventBystanderKey(key))
+      .filter(([key]) => isPlayerPopupKey(key))
       .map(([key, entry]) => [key, asPopupState(entry)])
       .filter(([, entry]) => entry),
-  ) as Partial<Record<GameEventBystanderKey, PopupState>>;
+  ) as Partial<Record<GameEventBystanderKey | GameEventPopupKey, PopupState>>;
 
   return {
     bystanders: asPopupState(value.bystanders),
@@ -260,7 +262,7 @@ function asGameEvent(value: unknown): GameEvent {
     popup: asPopupState(value.popup),
     table: Array.isArray(value.table) ? value.table.map(asGameCard) : undefined,
     target: Array.isArray(value.target) ? [...value.target] : [],
-    ...bystanderPopups,
+    ...playerPopups,
   };
 }
 

@@ -140,7 +140,8 @@ export function useRealtimeRoom(options: UseRealtimeRoomOptions) {
     });
   }
 
-  if (import.meta.client) {
+  // Starting any earlier would change the page before Vue has matched it to the server's HTML.
+  onMounted(() => {
     watch(
       enabled,
       (nextEnabled) => {
@@ -153,7 +154,7 @@ export function useRealtimeRoom(options: UseRealtimeRoomOptions) {
       },
       { immediate: true },
     );
-  }
+  });
 
   return {
     connect,

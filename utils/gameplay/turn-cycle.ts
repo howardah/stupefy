@@ -10,9 +10,7 @@ import { cloneDeck, getPrimaryCharacter, playerIndex, cardsIncludeName } from ".
 import { handLimitForPlayer, hasPower } from "./powers";
 
 export function hasUnlimitedShots(player: PlayerState): boolean {
-  const character = getPrimaryCharacter(player);
-
-  return cardsIncludeName(player.tableau, "elder_wand") || character?.fileName === "sirius_black";
+  return cardsIncludeName(player.tableau, "elder_wand") || hasPower(player, "sirius_black");
 }
 
 export function createBaseTurnCycle(players: PlayerState[], activeTurn: number): TurnCycle {

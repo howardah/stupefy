@@ -75,8 +75,12 @@ function handleRuleTableClick(
       state.turnCycle.phase === "resurrection_stone") &&
     card.fileName === ""
   ) {
-    if (state.deck.discards.length === 0) {
-      pushAlert("The discard pile is empty, so there is nothing to bring back.", "info");
+    const problem =
+      state.turnCycle.draw === 0
+        ? "The Resurrection Stone replaces a draw, and you have none left this turn."
+        : "The discard pile is empty, so there is nothing to bring back.";
+    if (state.turnCycle.draw === 0 || state.deck.discards.length === 0) {
+      pushAlert(problem, "info");
       resetTurnSelection(state);
       return { handled: true };
     }
@@ -201,7 +205,8 @@ function handleRuleTableClick(
       return { handled: true };
     }
     default:
-      pushAlert("This table interaction is still pending a later rule port.", "info");
+      console.error("[rules] No table rule for this action.", { action: state.turnCycle.action });
+      pushAlert("That card cannot be played on the table.", "info");
       return { handled: true };
   }
 }

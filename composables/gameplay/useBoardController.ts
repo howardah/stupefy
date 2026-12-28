@@ -6,7 +6,8 @@ import { rotatePlayersForViewer } from "~/utils/gameplay/board-ui";
 import { getPopupState } from "~/utils/gameplay/events";
 import { getPowerActions } from "~/utils/gameplay/power-actions";
 import { getAvailableTargets } from "~/utils/gameplay/targeting";
-import { canPlayerEndTurn } from "~/utils/gameplay/turn-cycle";
+import { getPlayerStatus, joinList } from "~/utils/gameplay/status";
+import { canPlayerEndTurn, incrementTurn } from "~/utils/gameplay/turn-cycle";
 
 type SendCommand = (command: GameplayCommand) => Promise<void>;
 
@@ -40,7 +41,24 @@ export function useBoardController(
   const absentPlayers = computed(() =>
     awaitedOthers.value.filter((player) => boardState.value?.awayPlayers.includes(player.id)),
   );
-  const waitingFor = computed(() => awaitedOthers.value.map((player) => player.name).join(", "));
+  const waitingFor = computed(() =>
+    joinList(
+      awaitedOthers.value.map((player) => player.name),
+      "and",
+    ),
+  );
+
+  const nextTurn = computed(() => {
+    if (!boardState.value || boardState.value.outcome) return null;
+    const { deadPlayers, turn, turnOrder } = boardState.value;
+    return incrementTurn(turn, turnOrder, deadPlayers);
+  });
+  /** Another player's prompt replaces the usual line, because the game waits for them. */
+  const status = computed(() => {
+    if (!boardState.value) return { title: "", detail: "" };
+    if (!actions.value.message || !waitingFor.value) return getPlayerStatus(boardState.value);
+    return { title: actions.value.message, detail: `Waiting for ${waitingFor.value}.` };
+  });
 
   function handleHandClick(playerId: number, card: GameCard, cardIndex: number) {
     const isOwnHand = playerId === boardState.value?.playerId;
@@ -62,10 +80,11 @@ export function useBoardController(
     handleTableClick: (card: GameCard) => send({ type: "table", cardId: card.id ?? null }),
     handleTableauClick: (playerId: number, card: GameCard) =>
       send({ type: "tableau", cardId: card.id ?? null, playerId }),
+    nextTurn,
     orderedPlayers,
     powerActions,
+    status,
     skipAbsent: (playerId: number) => send({ type: "skip-absent", playerId }),
     usePowerAction: (power: string) => send({ type: "power", power }),
-    waitingFor,
   };
 }

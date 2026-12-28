@@ -17,33 +17,42 @@ const discardClickable = computed(() => isDeckTargetClickable(props.targets, "di
 </script>
 
 <template>
-  <div class="flex flex-wrap gap-4">
-    <div class="space-y-2">
-      <div class="text-sm font-semibold">Draw pile</div>
+  <div class="flex gap-4">
+    <div>
+      <h2 class="mb-2 text-sm font-semibold">
+        Draw <span class="font-normal text-ink-soft">({{ deck.cards.length }})</span>
+      </h2>
       <GameplayCard
         v-if="deck.cards[0]"
         :card="deck.cards[0]"
         concealed
-        :concealed-label="`Draw pile, ${deck.cards.length} cards left`"
+        :concealed-label="`Draw a card. ${deck.cards.length} left in the draw pile`"
         :clickable="drawClickable"
+        :highlighted="drawClickable"
+        size="pile"
         @click="emit('clickPile', 'draw')"
       />
       <GameplayCardSlot
         v-else
-        action-label="Reshuffle and draw"
+        action-label="Shuffle and draw"
         :clickable="drawClickable"
         empty-label="Empty"
+        size="pile"
         @click="emit('clickPile', 'draw')"
       />
-      <div class="text-xs text-[rgba(33,22,15,0.65)]">{{ deck.cards.length }} left</div>
     </div>
 
-    <div class="space-y-2">
-      <div class="text-sm font-semibold">Discard</div>
+    <div>
+      <h2 class="mb-2 text-sm font-semibold">
+        Discard <span class="font-normal text-ink-soft">({{ deck.discards.length }})</span>
+      </h2>
       <GameplayCard
         v-if="topDiscard"
         :card="topDiscard"
         :clickable="discardClickable"
+        :highlighted="discardClickable"
+        :name-prefix="discardClickable ? 'Discard pile, showing' : ''"
+        size="pile"
         @click="emit('clickPile', 'discard')"
       />
       <GameplayCardSlot
@@ -51,9 +60,9 @@ const discardClickable = computed(() => isDeckTargetClickable(props.targets, "di
         action-label="Discard here"
         :clickable="discardClickable"
         empty-label="Empty"
+        size="pile"
         @click="emit('clickPile', 'discard')"
       />
-      <div class="text-xs text-[rgba(33,22,15,0.65)]">{{ deck.discards.length }} discarded</div>
     </div>
   </div>
 </template>

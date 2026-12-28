@@ -1,18 +1,13 @@
 import { makeWaitRoom } from "~/utils/waitingRoomDB";
-import {
-  defineRoomHandler,
-  readFields,
-  requireRoom,
-  requireText,
-  writeSession,
-} from "~/server/utils/room-request";
+import { readPassword, requireNewRoom, requirePlayerName } from "~/utils/request-fields";
+import { defineRoomHandler, readFields, writeSession } from "~/server/utils/room-request";
 
 export default defineRoomHandler(async (event) => {
   const body = await readFields(event);
   const { roomName, session } = await makeWaitRoom({
-    password: typeof body.pw === "string" ? body.pw : "",
-    player: requireText(body, "player"),
-    room: requireRoom(body),
+    password: readPassword(body),
+    player: requirePlayerName(body),
+    room: requireNewRoom(body),
   });
 
   writeSession(event, session);

@@ -21,8 +21,8 @@ function handleRuleDeckClick(state: BoardViewState, pile: "draw" | "discard"): R
             ? "Are you sure you want to discard these cards?"
             : "Are you sure you want to discard this card?",
         options: [
-          { label: "yes", function: "dump" },
-          { label: "no", function: "clear" },
+          { label: "Yes", function: "dump" },
+          { label: "No", function: "clear" },
         ],
       },
       instigator: viewerPlayer(state) ?? undefined,

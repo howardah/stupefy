@@ -1,5 +1,6 @@
 import type { BoardViewState, GameplayTarget, TurnCycle } from "../types";
 import { isMollyPrompt } from "./events";
+import { canUseAnytimePower } from "./selection";
 
 export function getCardTargets(name: string, turnCycle: TurnCycle): GameplayTarget[] {
   const targets: GameplayTarget[] = [];
@@ -76,7 +77,10 @@ export function getCardTargets(name: string, turnCycle: TurnCycle): GameplayTarg
 }
 
 export function getAvailableTargets(
-  state: Pick<BoardViewState, "deadPlayers" | "events" | "playerId" | "turn" | "turnCycle">,
+  state: Pick<
+    BoardViewState,
+    "deadPlayers" | "events" | "playerId" | "players" | "turn" | "turnCycle"
+  >,
 ): GameplayTarget[] {
   const turnCycle = state.turnCycle;
   const targets: GameplayTarget[] = [];
@@ -100,7 +104,9 @@ export function getAvailableTargets(
     }
 
     if (turnCycle.phase === "selected") {
-      targets.push("my-hand", "discard", ...getCardTargets(turnCycle.action, turnCycle));
+      targets.push("my-hand", ...getCardTargets(turnCycle.action, turnCycle));
+      // Powers such as Tonks's pick a target without any card to discard.
+      if (turnCycle.cards.length > 0) targets.push("discard");
       return targets;
     }
 
@@ -131,7 +137,7 @@ export function getAvailableTargets(
 
     if (turnCycle.action === "ressurection_stone" || turnCycle.action === "resurrection_stone") {
       if (turnCycle.phase === "ressurection_stone" || turnCycle.phase === "resurrection_stone") {
-        targets.push("my-tableau", "discard", "characters", "table-empty");
+        targets.push("my-tableau", "discard", "dead-characters", "table-empty");
       }
 
       if (turnCycle.phase === "ressurection_stone-discards") {
@@ -147,6 +153,12 @@ export function getAvailableTargets(
     (state.events[0]?.target.includes(state.playerId) || state.playerId === turnCycle.hotseat)
   ) {
     targets.push("my-hand");
+  }
+
+  const viewer = state.players.find((player) => player.id === state.playerId);
+  if (viewer && canUseAnytimePower(state, viewer)) {
+    if (!targets.includes("my-hand")) targets.push("my-hand");
+    if (turnCycle[`id${viewer.id}`]?.action === "molly_protego") targets.push("characters");
   }
 
   if (turnCycle.phase === "diagon_alley" && state.events[0]?.target.includes(state.playerId)) {

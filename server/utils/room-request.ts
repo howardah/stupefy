@@ -11,10 +11,8 @@ import {
   setResponseHeader,
 } from "h3";
 import { type PlayerSession, sessionCookieName } from "~/utils/auth/player-session";
-import { normalizeRoomKey, normalizeRoomName } from "~/utils/room";
+import { type Fields, requirePlayerId, requireRoom } from "~/utils/request-fields";
 import { RoomError } from "~/utils/room-error";
-
-type Fields = Record<string, unknown>;
 
 const SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
 
@@ -46,32 +44,8 @@ export async function readFields(event: H3Event): Promise<Fields> {
   return asFields(event.method === "GET" ? getQuery(event) : await readBody(event));
 }
 
-export function requireText(fields: Fields, name: string): string {
-  const value = fields[name];
-  if (typeof value !== "string" || !value.trim()) {
-    throw new RoomError(400, `Missing ${name}.`);
-  }
-  return value.trim();
-}
-
-export function requireRoom(fields: Fields): string {
-  const room = normalizeRoomName(requireText(fields, "room"));
-  if (!normalizeRoomKey(room)) {
-    throw new RoomError(400, "Room names need at least one letter or number.");
-  }
-  return room;
-}
-
 export function readToken(event: H3Event, room: string, playerId: number): string | undefined {
   return getCookie(event, sessionCookieName(room, playerId));
-}
-
-export function requirePlayerId(fields: Fields, name = "playerId"): number {
-  const playerId = Number(fields[name]);
-  if (!Number.isInteger(playerId)) {
-    throw new RoomError(400, `Missing ${name}.`);
-  }
-  return playerId;
 }
 
 /** Reads who is calling. The room lookup still has to check the token with `assertPlayer`. */

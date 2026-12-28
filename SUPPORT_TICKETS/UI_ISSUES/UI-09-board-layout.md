@@ -31,10 +31,10 @@ The hand sits far below the fold, so most turns need scrolling, especially on ph
 
 ## Acceptance criteria
 
-- [ ] Hand, draw pile and End turn are visible together at 1280x900.
-- [ ] Your hand is reachable without scrolling at 375x812.
-- [ ] Prompts never cover the cards needed to answer them.
+- [x] Hand, draw pile and End turn are visible together at 1280x900.
+- [x] Your hand is reachable without scrolling at 375x812.
+- [x] Prompts never cover the cards needed to answer them.
 
 ## Issue Status
 
-Open
+Closed

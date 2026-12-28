@@ -42,7 +42,7 @@ function possibleCommands(state: GameState, id: number): GameplayCommand[] {
       type: "table" as const,
       cardId,
     })),
-    ...(state.events?.[0]?.popup?.options ?? []).map((option, index) => ({
+    ...board.actions.options.map((option, index) => ({
       type: "popup" as const,
       action: option.function,
       index,
@@ -58,7 +58,14 @@ function possibleCommands(state: GameState, id: number): GameplayCommand[] {
 /** Tries commands in random order until one changes the game. */
 function playRandomMove(state: GameState, random: () => number): GameState | null {
   const awaited = getAwaitedPlayers(createBoardViewState(state, { id: 0, room: "" }));
-  const commands = awaited.flatMap((id) =>
+  // Neville and Molly may act while the game waits for someone else.
+  const anytime = state.players.filter(
+    ({ id, power }) =>
+      !awaited.includes(id) &&
+      (power.includes("neville_longbottom") || power.includes("molly_weasley")),
+  );
+  const actors = [...awaited, ...anytime.map((player) => player.id)];
+  const commands = actors.flatMap((id) =>
     possibleCommands(state, id).map((command) => ({ command, id, order: random() })),
   );
 

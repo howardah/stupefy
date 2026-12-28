@@ -1,6 +1,5 @@
-import type { BoardViewState, CharacterPowerName } from "../../types";
-import { isCharacterPowerName } from "../../types";
-import { cardIndex, getPrimaryCharacter, isAlive } from "../core";
+import type { BoardViewState } from "../../types";
+import { getPrimaryCharacter, isAlive } from "../core";
 import { createResolutionEvent, isMollyPrompt } from "../events";
 import { cycleCleanse } from "../turn-cycle";
 import {
@@ -10,14 +9,13 @@ import {
   startStupefy,
   startWizardsDuel,
 } from "./actions";
+import { drinkButterbeer } from "./butterbeer";
 import { settleMollyEstate } from "./death";
+import { copyPower } from "./gained-powers";
 import {
   discardSelected,
   getCurrentEvent,
   getPlayerById,
-  maybeRewardHermione,
-  maybeTriggerLockhart,
-  resetTurnSelection,
   type PushAlert,
   type RuleResult,
   viewerPlayer,
@@ -54,26 +52,21 @@ function handleRuleCharacterClick(
     case "butterbeer": {
       const character = getPrimaryCharacter(targetPlayer);
       if (!character || character.health >= character.maxHealth) {
-        pushAlert("This player is already at max health.", "info");
+        pushAlert("You are already at full health.", "info");
         return { handled: true };
       }
 
       const discarded = discardSelected(state);
-      if (!discarded) {
-        return { handled: false };
-      }
-
-      character.health += 1;
-      if (targetPlayer.power.includes("rubeus_hagrid") && character.health < character.maxHealth) {
-        character.health += 1;
-      }
-
+      if (!discarded) return { handled: false };
       state.deck = discarded.deck;
+
+      const healed = drinkButterbeer(targetPlayer);
+      const result = `healed for ${healed} ${healed === 1 ? "point" : "points"}!`;
       state.events.push(
         createResolutionEvent(
-          "You drank butterbeer and were healed for 1 point!",
+          `You drank Butterbeer and were ${result}`,
           [targetPlayer.id],
-          `${character.shortName} drank butterbeer and was healed for 1 point!`,
+          `${character.shortName} drank Butterbeer and was ${result}`,
         ),
       );
       state.turnCycle = cycleCleanse(state.turnCycle, state.players, state.turn);
@@ -94,73 +87,17 @@ function handleRuleCharacterClick(
     case "fiendfyre":
       return { handled: startFiendfyre(state, targetPlayer.id) };
     case "tonks_copy": {
-      const player = viewerPlayer(state);
-      const copiedCharacter = getPrimaryCharacter(targetPlayer);
-
-      if (
-        !player ||
-        targetPlayer.id === player.id ||
-        !copiedCharacter ||
-        copiedCharacter.fileName === "mad-eye_moody"
-      ) {
+      if (getPrimaryCharacter(targetPlayer)?.fileName === "mad-eye_moody") {
+        pushAlert("Tonks cannot copy Mad-Eye Moody's power. Choose someone else.", "info");
         return { handled: true };
       }
-
-      const copiedPowers: CharacterPowerName[] = [];
-      const currentPower = getPrimaryCharacter(player)?.fileName;
-
-      if (isCharacterPowerName(currentPower)) {
-        copiedPowers.push(currentPower);
-      } else {
-        copiedPowers.push("nymphadora_tonks");
-      }
-
-      if (isCharacterPowerName(copiedCharacter.fileName)) {
-        copiedPowers.push(copiedCharacter.fileName);
-      }
-
-      player.power = copiedPowers;
-      state.turnCycle.used.push("tonks_copy");
-      resetTurnSelection(state);
-      state.events.push(
-        createResolutionEvent(
-          `You copied ${copiedCharacter.shortName}'s power.`,
-          [player.id],
-          `${getPrimaryCharacter(player)?.shortName || player.name} copied ${copiedCharacter.shortName}'s power for the round.`,
-        ),
-      );
+      copyPower(state, viewerPlayer(state)!, targetPlayer, "tonks_copy");
       return { handled: true };
     }
-    case "molly_protego": {
-      const molly = viewerPlayer(state);
-      const selectedCard = state.turnCycle.cards[0];
-
-      if (!molly || !selectedCard || selectedCard.name !== "protego") {
-        return { handled: false };
-      }
-
-      const selectedIndex = cardIndex(molly.hand, selectedCard);
-      if (selectedIndex === -1) {
-        return { handled: false };
-      }
-
-      const [giftedCard] = molly.hand.splice(selectedIndex, 1);
-      if (giftedCard) {
-        targetPlayer.hand.unshift(giftedCard);
-      }
-
-      resetTurnSelection(state);
-      state.events.push(
-        createResolutionEvent(
-          "You gave a Protego card away.",
-          [molly.id],
-          `${getPrimaryCharacter(molly)?.shortName || molly.name} gave a Protego card to ${getPrimaryCharacter(targetPlayer)?.shortName || targetPlayer.name}.`,
-        ),
-      );
-      maybeRewardHermione(state, molly);
-      maybeTriggerLockhart(state, molly);
+    case "ressurection_stone":
+    case "resurrection_stone":
+      copyPower(state, viewerPlayer(state)!, targetPlayer, "ressurection_stone");
       return { handled: true };
-    }
     default:
       return { handled: false };
   }

@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import {
+  MAX_PASSWORD_LENGTH,
+  MAX_PLAYER_NAME_LENGTH,
+  MAX_ROOM_NAME_LENGTH,
+} from "~/utils/room-limits";
+
 const props = withDefaults(
   defineProps<{
     busy?: boolean;
@@ -66,7 +72,7 @@ defineExpose({
       <div class="flex items-start justify-between gap-4">
         <div>
           <h2 class="text-2xl font-semibold uppercase tracking-[0.2em]">{{ heading }}</h2>
-          <p class="mt-2 text-sm text-[rgba(33,22,15,0.65)]">
+          <p class="mt-2 text-sm text-ink-soft">
             {{ description }}
           </p>
         </div>
@@ -84,6 +90,7 @@ defineExpose({
       <UFormField label="Player name">
         <UInput
           v-model="formState.player"
+          :maxlength="MAX_PLAYER_NAME_LENGTH"
           autocomplete="off"
           :placeholder="playerPlaceholder"
           size="xl"
@@ -92,6 +99,7 @@ defineExpose({
       <UFormField label="Room Name">
         <UInput
           v-model="formState.room"
+          :maxlength="submitMode === 'create' ? MAX_ROOM_NAME_LENGTH : undefined"
           autocomplete="off"
           :placeholder="roomPlaceholder"
           size="xl"
@@ -100,6 +108,7 @@ defineExpose({
       <UFormField :label="passwordLabel">
         <UInput
           v-model="formState.pw"
+          :maxlength="MAX_PASSWORD_LENGTH"
           autocomplete="off"
           placeholder="Leave blank for no password"
           size="xl"

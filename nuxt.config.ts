@@ -10,4 +10,6 @@ export default defineNuxtConfig({
     },
   },
   srcDir: ".",
+  // The app has one light theme, so a dark system setting must not turn Nuxt UI's text white.
+  ui: { colorMode: false },
 });

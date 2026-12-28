@@ -1,7 +1,7 @@
 import type { BoardViewState, GameCard, PlayerState } from "../../types";
 import { cardIndex, getPrimaryCharacter } from "../core";
 import { createResolutionEvent } from "../events";
-import { isMasterOfDeath } from "../powers";
+import { hasHallowsProtection } from "../powers";
 import { cycleCleanse } from "../turn-cycle";
 import { applyDamage } from "./damage";
 import { applyAdvancedDeaths } from "./death";
@@ -34,7 +34,7 @@ function spendFelixCards(state: BoardViewState, shooter: PlayerState, cards: Gam
 function hitFelixTargets(state: BoardViewState, shooter: PlayerState, targets: PlayerState[]) {
   const hits = targets.length === 1 ? 2 : 1;
 
-  for (const target of targets.filter((entry) => !isMasterOfDeath(entry))) {
+  for (const target of targets.filter((entry) => !hasHallowsProtection(state, entry))) {
     for (let hit = 0; hit < hits; hit += 1) {
       applyDamage(state, target, 1, { attacker: shooter, source: "stupefy" });
     }

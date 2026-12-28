@@ -8,7 +8,7 @@ const api = useDatabaseApi();
 const formPanel = ref<{ setRoom: (room: string) => void } | null>(null);
 
 const isSubmitting = ref(false);
-const isRefreshingRooms = ref(false);
+const isRefreshingRooms = ref(true);
 const submitError = ref("");
 const openRooms = ref<OpenWaitingRoomSummary[]>([]);
 const openRoomsError = ref("");
@@ -68,7 +68,8 @@ async function join(payload: { player: string; pw?: string; room: string }) {
   }
 }
 
-await refreshOpenRooms();
+// Fetched here, not during setup, so the page still matches the server's HTML while it hydrates.
+onMounted(refreshOpenRooms);
 </script>
 
 <template>

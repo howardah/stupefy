@@ -10,6 +10,7 @@ import {
   type PushAlert,
   viewerPlayer,
 } from "../rules/shared";
+import { usesTurnSelection } from "../selection";
 import { cycleCleanse } from "../turn-cycle";
 
 function toggleCard(cards: GameCard[], card: GameCard) {
@@ -40,6 +41,13 @@ function actionForSelection(state: BoardViewState) {
 function selectOwnHandCard(state: BoardViewState, card: GameCard): boolean {
   const { turnCycle } = state;
 
+  if (!usesTurnSelection(state, state.playerId)) {
+    const selection = ensureReactionState(state, state.playerId);
+    toggleCard(selection.cards, card);
+    delete selection.action;
+    return true;
+  }
+
   switch (turnCycle.phase) {
     case "initial":
     case "selected":
@@ -62,9 +70,6 @@ function selectOwnHandCard(state: BoardViewState, card: GameCard): boolean {
       return true;
     case "fred-george-discard":
       turnCycle.cards = cardsInclude(turnCycle.cards, card) ? [] : [card];
-      return true;
-    case "attack":
-      toggleCard(ensureReactionState(state, state.playerId).cards, card);
       return true;
     default:
       return false;
@@ -129,7 +134,11 @@ function placeSelectedCardOnTableau(
   const card = owner.hand[selectedIndex];
   if (!card) return;
 
-  const problem = tableauProblems([...target.tableau, card]);
+  // "The minister cannot be placed in Azkaban."
+  const isMinisterJailed = card.name === "azkaban" && target.role === "minister";
+  const problem = isMinisterJailed
+    ? "The Minister of Magic cannot be placed in Azkaban."
+    : tableauProblems([...target.tableau, card]);
   if (problem) {
     pushAlert(problem, "warning");
     return;

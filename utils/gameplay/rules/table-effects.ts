@@ -1,9 +1,41 @@
-import type { BoardViewState, GameEvent } from "../../types";
+import type {
+  BoardViewState,
+  GameEvent,
+  GameEventPopupKey,
+  PlayerState,
+  PopupState,
+} from "../../types";
 import { cardsIncludeName, getPrimaryCharacter, isAlive } from "../core";
 import { createResolutionEvent } from "../events";
-import { ignoresOpposingTableau } from "../powers";
+import { canUseHideCards, ignoresOpposingTableau } from "../powers";
 import { cycleCleanse } from "../turn-cycle";
 import { activePlayer, createBystanderPopup, discardSelected, viewerPlayer } from "./shared";
+
+const GAS_MESSAGE = "Garroting Gas! Play a Protego card to protect yourself!";
+const GAS_OPTIONS = [
+  { label: "Take a hit", function: "takeHit" },
+  { label: "Cast Protego", function: "playProtego" },
+];
+
+/** "...unless they play a Protego! card or successfully use a vanishing cabinet." */
+function gasCabinetPopups(
+  state: BoardViewState,
+  instigator: PlayerState,
+): Record<GameEventPopupKey, PopupState> {
+  const hiders = state.players.filter(
+    (player) =>
+      cardsIncludeName(player.tableau, "vanishing_cabinet") &&
+      canUseHideCards(player) &&
+      (player.id === instigator.id || !ignoresOpposingTableau(instigator)),
+  );
+  const hide = { label: "Try to hide in your Vanishing Cabinet", function: "houseHide" };
+  return Object.fromEntries(
+    hiders.map(({ id }) => [
+      `popup-${id}`,
+      { message: GAS_MESSAGE, options: [...GAS_OPTIONS, hide] },
+    ]),
+  );
+}
 
 function startMassEvent(state: BoardViewState, cardType: "dementors" | "garroting_gas") {
   const discarded = discardSelected(state);
@@ -36,23 +68,22 @@ function startMassEvent(state: BoardViewState, cardType: "dementors" | "garrotin
   // Answers from an earlier attack this turn must not count towards this one.
   for (const target of targets) state.turnCycle[`id${target}`] = { cards: [] };
   state.turnCycle.phase = "attack";
+  const cabinetPopups = cardType === "garroting_gas" ? gasCabinetPopups(state, instigator) : {};
   state.events.push({
     popup: {
       message:
         cardType === "dementors"
           ? "Dementors attack! Play a Stupefy card to fight them off!"
-          : "Garrotting Gas! Play a Protego card to protect yourself!",
+          : GAS_MESSAGE,
       options:
         cardType === "dementors"
           ? [
               { label: "Take a hit", function: "takeHit" },
               { label: "Play a Stupefy", function: "playStupefy" },
             ]
-          : [
-              { label: "Take a hit", function: "takeHit" },
-              { label: "Cast Protego", function: "playProtego" },
-            ],
+          : GAS_OPTIONS,
     },
+    ...cabinetPopups,
     bystanders: createBystanderPopup(
       cardType === "dementors"
         ? "Whoosh, you're past the Dementors now!"

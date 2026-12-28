@@ -78,6 +78,8 @@ describe("death handling", () => {
 
   test("the deathly hallows protect the last life point", () => {
     const state = createGameplayTestState(22);
+    // Player 11 is Dumbledore, whose turn would switch the Hallows off.
+    state.players[0]!.power = [];
     const target = state.players[1]!;
     const targetCharacter = Array.isArray(target.character)
       ? target.character[0]!
@@ -243,7 +245,7 @@ describe("death handling", () => {
     expect(result.handled).toBe(true);
     expect(state.deadPlayers).toContain(22);
     expect(umbridge.hand.some((card) => card.id === 401)).toBe(true);
-    expect(voldemortCharacter.health).toBe(3);
-    expect(voldemortCharacter.maxHealth).toBe(4);
+    expect(voldemortCharacter.health).toBe(4);
+    expect(voldemortCharacter.maxHealth).toBe(5);
   });
 });

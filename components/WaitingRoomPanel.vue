@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { WaitingChatMessage, WaitingPlayer } from "~/utils/types";
+import { MAX_CHAT_LENGTH, MAX_PLAYERS, MIN_PLAYERS } from "~/utils/room-limits";
 
 const props = defineProps<{
   activePlayerIds: number[];
@@ -49,6 +50,7 @@ function isReady(playerId: number) {
 }
 
 const readyCount = computed(() => props.players.filter((player) => isReady(player.id)).length);
+const missingPlayers = computed(() => MIN_PLAYERS - props.players.length);
 </script>
 
 <template>
@@ -58,8 +60,9 @@ const readyCount = computed(() => props.players.filter((player) => isReady(playe
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-2xl font-semibold">{{ room }}</h2>
-            <p class="text-sm text-[rgba(33,22,15,0.6)]">
-              Everyone needs to mark ready before the game can begin.
+            <p class="text-sm text-ink-soft">
+              A game takes {{ MIN_PLAYERS }} to {{ MAX_PLAYERS }} players and starts once everyone
+              is ready.
             </p>
           </div>
           <UButton
@@ -75,9 +78,14 @@ const readyCount = computed(() => props.players.filter((player) => isReady(playe
 
       <UAlert v-if="errorMessage" color="error" variant="soft" :title="errorMessage" class="mb-4" />
 
-      <div class="mb-4 rounded-item bg-white/60 px-4 py-3 text-sm text-[rgba(33,22,15,0.68)]">
+      <div class="mb-4 rounded-item bg-white/60 px-4 py-3 text-sm text-ink-soft">
         {{ readyCount }} / {{ players.length }} players ready
         <span v-if="everyoneReady"> · starting now</span>
+        <span v-else-if="players.length >= MAX_PLAYERS"> · room is full</span>
+        <p v-if="players.length && missingPlayers > 0" class="font-semibold">
+          You cannot start alone. Waiting for at least {{ missingPlayers }} more
+          {{ missingPlayers === 1 ? "player" : "players" }} to join.
+        </p>
       </div>
 
       <div v-if="players.length" class="space-y-3">
@@ -89,7 +97,7 @@ const readyCount = computed(() => props.players.filter((player) => isReady(playe
           <div class="flex items-center justify-between gap-4">
             <div>
               <div class="font-semibold">{{ player.name }}</div>
-              <div class="text-xs uppercase tracking-[0.18em] text-[rgba(33,22,15,0.5)]">
+              <div class="text-xs uppercase tracking-[0.18em] text-ink-soft">
                 <span v-if="player.id === currentPlayerId">You</span>
                 <span v-else>Player</span>
                 <span v-if="player.id === hostId"> · Host</span>
@@ -116,7 +124,7 @@ const readyCount = computed(() => props.players.filter((player) => isReady(playe
       </div>
       <div
         v-else
-        class="rounded-item border border-dashed border-[rgba(33,22,15,0.14)] bg-white/40 px-4 py-6 text-sm text-[rgba(33,22,15,0.6)]"
+        class="rounded-item border border-dashed border-[rgba(33,22,15,0.14)] bg-white/40 px-4 py-6 text-sm text-ink-soft"
       >
         {{ emptyMessage || "No one has joined this room yet." }}
       </div>
@@ -150,7 +158,7 @@ const readyCount = computed(() => props.players.filter((player) => isReady(playe
       <template #header>
         <div>
           <h2 class="text-2xl font-semibold">Chat</h2>
-          <p class="text-sm text-[rgba(33,22,15,0.6)]">Keep it quick while everyone gets ready.</p>
+          <p class="text-sm text-ink-soft">Keep it quick while everyone gets ready.</p>
         </div>
       </template>
 
@@ -163,10 +171,8 @@ const readyCount = computed(() => props.players.filter((player) => isReady(playe
         >
           <div class="mb-1 flex items-center justify-between gap-4 text-sm">
             <span class="font-semibold">{{ playerName(entry) }}</span>
-            <span class="text-[rgba(33,22,15,0.5)]">
-              {{
-                new Date(entry.time).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
-              }}
+            <span class="text-ink-soft">
+              <NuxtTime :datetime="entry.time" hour="numeric" minute="2-digit" />
             </span>
           </div>
           <div class="text-sm">{{ entry.text }}</div>
@@ -174,7 +180,7 @@ const readyCount = computed(() => props.players.filter((player) => isReady(playe
       </div>
       <div
         v-else
-        class="rounded-item border border-dashed border-[rgba(33,22,15,0.14)] bg-white/40 px-4 py-6 text-sm text-[rgba(33,22,15,0.6)]"
+        class="rounded-item border border-dashed border-[rgba(33,22,15,0.14)] bg-white/40 px-4 py-6 text-sm text-ink-soft"
       >
         No messages yet. Say hello to your table.
       </div>
@@ -183,7 +189,9 @@ const readyCount = computed(() => props.players.filter((player) => isReady(playe
         <div class="flex gap-3">
           <UInput
             :model-value="message"
+            aria-label="Message"
             class="flex-1"
+            :maxlength="MAX_CHAT_LENGTH"
             placeholder="Type a message"
             size="xl"
             @update:model-value="emit('update', $event)"

@@ -11,7 +11,8 @@ import type {
   TurnCyclePlayerState,
 } from "../../types";
 import Deck from "../../deck";
-import { getPrimaryCharacter, playerIndex } from "../core";
+import { houseName } from "../card-names";
+import { getPrimaryCharacter, isAlive, playerIndex } from "../core";
 import { createResolutionEvent } from "../events";
 import { cycleCleanse } from "../turn-cycle";
 
@@ -69,23 +70,22 @@ function drawCardsForPlayer(state: BoardViewState, player: PlayerState, count: n
   return drawnCards;
 }
 
-function maybeTriggerLockhart(state: BoardViewState, player: PlayerState) {
-  if (!player.power.includes("gilderoy_lockhart") || player.hand.length > 0) {
-    return;
-  }
+/** "As soon as he has no cards left in his hand, he may draw another card." Runs after every move. */
+function refillLockhart(state: BoardViewState) {
+  for (const player of state.players) {
+    const isEmptyHanded = player.hand.length === 0 && isAlive(player, state.deadPlayers);
+    if (!isEmptyHanded || !player.power.includes("gilderoy_lockhart")) continue;
+    if (drawCardsForPlayer(state, player, 1).length === 0) continue;
 
-  const [drawnCard] = drawCardsForPlayer(state, player, 1);
-  if (!drawnCard) {
-    return;
+    const name = getPrimaryCharacter(player)?.shortName || player.name;
+    state.events.push(
+      createResolutionEvent(
+        "Your hand was empty, so Gilderoy Lockhart's power drew you a card.",
+        [player.id],
+        `${name} had no cards left and drew one with Gilderoy Lockhart's power.`,
+      ),
+    );
   }
-
-  state.events.push(
-    createResolutionEvent(
-      "You used Gilderoy Lockhart's power to draw a replacement card.",
-      [player.id],
-      `${getPrimaryCharacter(player)?.shortName || player.name} used Gilderoy Lockhart's power to draw a replacement card.`,
-    ),
-  );
 }
 
 function maybeRewardHermione(state: BoardViewState, player: PlayerState) {
@@ -259,17 +259,10 @@ function checkTopCardForHouses(state: BoardViewState, houses: string[]) {
 
   deck.serveCard(drawnCard);
 
-  const houseLabels: Record<string, string> = {
-    G: "Griffindor",
-    H: "Hufflepuff",
-    R: "Ravenclaw",
-    S: "Slytherine",
-  };
-
   return {
     deck,
     gotIt: houses.includes(drawnCard.house || ""),
-    house: houseLabels[drawnCard.house || ""] || "Unknown",
+    house: houseName(drawnCard.house) || "card with no house",
   };
 }
 
@@ -307,7 +300,7 @@ export {
   getCurrentEvent,
   getPlayerById,
   maybeRewardHermione,
-  maybeTriggerLockhart,
+  refillLockhart,
   resetTurnSelection,
   restoreTurnCycleAfterDeath,
   viewerPlayer,

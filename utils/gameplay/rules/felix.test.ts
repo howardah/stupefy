@@ -75,6 +75,8 @@ describe("Felix Felicis", () => {
       testCard(63, "invisibility_cloak"),
       testCard(64, "resurrection_stone"),
     ];
+    // The sample game's player 11 is Dumbledore, whose turn would switch the Hallows off.
+    giveCharacter(game, 11, "arthur_weasley");
     expect(healthOf(fireFelix(game, 22), 22)).toBe(4);
   });
 });

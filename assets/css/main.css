@@ -3,6 +3,8 @@
 
 /* The only corner sizes in the app. Nuxt UI's own buttons and inputs already use 6px. */
 @theme {
+  /* Secondary text. At least 6:1 on every background in the app. */
+  --color-ink-soft: #5c4b3e;
   --radius-card: 6px;
   --radius-control: 6px;
   --radius-item: 8px;
@@ -10,6 +12,16 @@
 }
 
 :root {
+  color-scheme: light;
+  /* Nuxt UI's default 500 shades are too pale for text on cream (WCAG AA needs 4.5:1). */
+  --ui-primary: var(--ui-color-primary-800);
+  --ui-secondary: var(--ui-color-secondary-800);
+  --ui-success: var(--ui-color-success-800);
+  --ui-info: var(--ui-color-info-800);
+  --ui-warning: var(--ui-color-warning-800);
+  --ui-error: var(--ui-color-error-700);
+  --ui-text-muted: #5c4b3e;
+  --ui-text-dimmed: #6b5a4c;
   --stupefy-bg: #f5efe2;
   --stupefy-ink: #21160f;
   --stupefy-panel: rgba(255, 248, 237, 0.88);
@@ -23,10 +35,6 @@ body {
   color: var(--stupefy-ink);
   font-family: Georgia, "Times New Roman", serif;
   min-height: 100vh;
-}
-
-a {
-  color: inherit;
 }
 
 .stu-shell {
@@ -44,6 +52,73 @@ a {
   box-shadow: 0 24px 80px rgba(62, 39, 15, 0.12);
 }
 
+/*
+ * The board scrolls above a dock with the hand, draw pile and End turn. Each has its own space, so
+ * the dock never covers a card or a focused button. Very short windows scroll as one page instead.
+ */
+.stu-table {
+  display: flex;
+  flex-direction: column;
+  margin: 0 auto;
+  max-width: 1400px;
+  min-height: 100dvh;
+}
+
+.stu-board {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 12px 16px;
+}
+
+.stu-dock {
+  background: #fff8ed;
+  border-top: 1px solid rgba(82, 57, 29, 0.25);
+  box-shadow: 0 -8px 24px rgba(39, 21, 10, 0.1);
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  outline: none;
+  padding: 10px 12px 8px;
+}
+
+@media (min-height: 560px) {
+  .stu-table {
+    height: 100dvh;
+  }
+
+  .stu-board {
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .stu-dock {
+    max-height: 75dvh;
+    overflow-y: auto;
+  }
+}
+
+.stu-end-turn:disabled {
+  background: transparent;
+  border: 1px dashed #8a7868;
+  box-shadow: none;
+  color: #5c4b3e;
+  opacity: 1;
+}
+
+/* A card the player can choose to finish a move. */
+.stu-highlight {
+  outline: 2px dashed var(--stupefy-accent);
+  outline-offset: 2px;
+}
+
+.stu-highlight:focus-visible {
+  outline-style: solid;
+  outline-width: 4px;
+}
+
 .stu-title {
   font-size: clamp(2.8rem, 7vw, 5.5rem);
   letter-spacing: 0.04em;
@@ -52,7 +127,7 @@ a {
 }
 
 .stu-subtitle {
-  color: rgba(33, 22, 15, 0.72);
+  color: var(--color-ink-soft);
   font-size: 1rem;
   max-width: 38rem;
 }

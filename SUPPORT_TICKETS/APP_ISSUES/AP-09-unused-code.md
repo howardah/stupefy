@@ -23,7 +23,7 @@ Old composables, packages and references remain from the migration.
 
 - Delete the unused composables and packages after a final search.
 - Remove the fixture from `useRoomState`, and keep it for tests.
-- Correct the README. Keep `canSeeRoleDetails` for GP-15.
+- Correct the README.
 
 ---
 
