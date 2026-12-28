@@ -64,6 +64,11 @@ const {
   status,
   usePowerAction,
 } = useBoardController(boardState, sendCommand);
+const isRulebookOpen = ref(false);
+/** A prompt for this player matters more than the general status while they read the rules. */
+const rulebookStatus = computed(() =>
+  actions.value.message && !actions.value.isBystander ? actions.value.message : status.value.title,
+);
 const realtimeStatus = computed(() => realtimeRoom.status.value);
 const realtimeErrorMessage = computed(() => realtimeRoom.errorMessage.value);
 </script>
@@ -80,6 +85,13 @@ const realtimeErrorMessage = computed(() => realtimeRoom.errorMessage.value);
           :icon="boardState.showCards ? 'i-lucide-eye-off' : 'i-lucide-eye'"
           :label="boardState.showCards ? 'Hide hands' : 'Show hands'"
           @click="toggleCards"
+        />
+        <UButton
+          color="neutral"
+          variant="ghost"
+          icon="i-lucide-book-open"
+          label="Rules"
+          @click="isRulebookOpen = true"
         />
         <UButton
           color="neutral"
@@ -139,6 +151,7 @@ const realtimeErrorMessage = computed(() => realtimeRoom.errorMessage.value);
       @click-table="handleTableClick"
       @click-tableau="handleTableauClick"
       @end-turn="endTurn"
+      @open-rules="isRulebookOpen = true"
       @reset-board="reloadRoom"
       @skip-absent="skipAbsent"
       @use-power-action="usePowerAction"
@@ -172,5 +185,7 @@ const realtimeErrorMessage = computed(() => realtimeRoom.errorMessage.value);
         @play-again="playAgain"
       />
     </GameplayBoard>
+
+    <RulebookDialog v-model:open="isRulebookOpen" :status="rulebookStatus" />
   </main>
 </template>

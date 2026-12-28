@@ -36,6 +36,7 @@ const emit = defineEmits<{
   clickTableau: [playerId: number, card: GameCard];
   clickApparate: [index: number];
   endTurn: [];
+  openRules: [];
   resetBoard: [];
   skipAbsent: [playerId: number];
   usePowerAction: [id: string];
@@ -61,6 +62,7 @@ const isPicking = computed(
     v-if="viewer && isChoosing(viewer)"
     :player="viewer"
     @choose="emit('chooseCharacter', $event)"
+    @open-rules="emit('openRules')"
     @refresh="emit('resetBoard')"
   />
   <GameplayCardPreview />

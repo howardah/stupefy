@@ -7,6 +7,7 @@ defineProps<{
 
 const emit = defineEmits<{
   choose: [character: CharacterCard];
+  openRules: [];
   refresh: [];
 }>();
 
@@ -54,6 +55,13 @@ function roleSentence(role: PlayerState["role"]) {
       </div>
     </template>
     <template #footer>
+      <UButton
+        color="neutral"
+        variant="ghost"
+        icon="i-lucide-book-open"
+        label="Rules"
+        @click="emit('openRules')"
+      />
       <UButton
         color="neutral"
         variant="ghost"

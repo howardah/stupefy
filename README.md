@@ -134,4 +134,7 @@ Two notes regarding the current setup:
 Some features are still in progress:
 
 - A game nobody finishes keeps its room name until it has been idle for 2 days.
-- Rules and functionality are not explained in the UI. See [`docs/game-rules.md`](docs/game-rules.md) for how winning, rounds, card wording and absent players work.
+
+## Rulebook
+
+Players can read the rules at `/rules`, or during a game with the **Rules** button. Card texts are in [`utils/rulebook/card-text.ts`](utils/rulebook/card-text.ts), and card counts and role tables come from the game's own data. When you change a rule, update the rulebook too. [`docs/game-rules.md`](docs/game-rules.md) records the reasoning behind unclear rules.

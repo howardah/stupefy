@@ -225,3 +225,68 @@ body {
   overflow: hidden;
   overscroll-behavior: contain;
 }
+
+/* Running text in the rulebook. Tailwind's reset removes list markers and paragraph spacing. */
+.stu-prose {
+  line-height: 1.6;
+  max-width: 42rem;
+}
+
+.stu-prose p,
+.stu-prose ol,
+.stu-prose ul {
+  margin-top: 0.75rem;
+}
+
+.stu-prose > :first-child {
+  margin-top: 0;
+}
+
+.stu-prose h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+  margin-top: 2rem;
+}
+
+.stu-prose ol,
+.stu-prose ul {
+  padding-left: 1.4rem;
+}
+
+.stu-prose ol {
+  list-style: decimal;
+}
+
+.stu-prose ul {
+  list-style: disc;
+}
+
+.stu-prose li + li {
+  margin-top: 0.35rem;
+}
+
+.stu-link {
+  color: var(--ui-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Three cards held like a hand on the home page. */
+.stu-fan {
+  display: flex;
+  padding: 12px 20px 20px;
+}
+
+.stu-fan > :first-child {
+  transform: rotate(-9deg) translateY(10px);
+}
+
+.stu-fan > :nth-child(2) {
+  margin: 0 -28px;
+  z-index: 1;
+}
+
+.stu-fan > :last-child {
+  transform: rotate(9deg) translateY(10px);
+}

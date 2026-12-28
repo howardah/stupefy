@@ -1,6 +1,10 @@
 <template>
   <div class="stu-shell">
     <AppHeader />
-    <WelcomePanel />
+    <main>
+      <HomeIntro />
+      <WelcomePanel />
+      <HomeGuide />
+    </main>
   </div>
 </template>
