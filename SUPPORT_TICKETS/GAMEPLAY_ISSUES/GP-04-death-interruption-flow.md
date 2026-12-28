@@ -29,11 +29,11 @@ Lily's and Molly's powers leave the old attack open, so victims are hit twice or
 
 ## Acceptance criteria
 
-- [ ] Each attack is answered once per target, whatever Lily or Molly choose.
-- [ ] No event targets a dead player, except Molly's own choice.
-- [ ] A dead Molly has no cards in hand or tableau.
-- [ ] Tests cover saved, declined and Molly cases for single, mass and duel attacks.
+- [x] Each attack is answered once per target, whatever Lily or Molly choose.
+- [x] No event targets a dead player, except Molly's own choice.
+- [x] A dead Molly has no cards in hand or tableau.
+- [x] Tests cover saved, declined and Molly cases for single, mass and duel attacks.
 
 ## Issue Status
 
-Open
+Closed

@@ -15,6 +15,7 @@ defineProps<{
   boardState: BoardViewState;
   canEndTurn: boolean;
   currentPlayer: PlayerState | null;
+  isDebugMode: boolean;
   nextTurn: number | null;
   orderedPlayers: PlayerState[];
   powerActions: Array<{ id: string; label: string }>;
@@ -28,7 +29,7 @@ const emit = defineEmits<{
   clearAction: [];
   clickCharacter: [playerId: number];
   clickDeckPile: [pile: "draw" | "discard"];
-  clickHand: [playerId: number, card: GameCard];
+  clickHand: [playerId: number, card: GameCard, cardIndex: number];
   clickTable: [card: GameCard];
   clickTableau: [playerId: number, card: GameCard];
   clickApparate: [index: number];
@@ -43,8 +44,8 @@ function onChooseAction(value: string, index: number) {
   emit("chooseAction", value, index);
 }
 
-function onClickHand(playerId: number, card: GameCard) {
-  emit("clickHand", playerId, card);
+function onClickHand(playerId: number, card: GameCard, cardIndex: number) {
+  emit("clickHand", playerId, card, cardIndex);
 }
 
 function onClickTableau(playerId: number, card: GameCard) {
@@ -83,6 +84,7 @@ function onClickTableau(playerId: number, card: GameCard) {
         :board-state="boardState"
         :can-end-turn="canEndTurn"
         :current-player="currentPlayer"
+        :is-debug-mode="isDebugMode"
         :next-turn="nextTurn"
         :players="orderedPlayers"
         :power-actions="powerActions"

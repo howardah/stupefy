@@ -12,6 +12,7 @@ import {
   isCharacterTargetClickable,
   isHandTargetClickable,
   isTableauTargetClickable,
+  type TargetContext,
 } from "~/utils/gameplay/board-ui";
 import { getPrimaryCharacter } from "~/utils/gameplay/core";
 
@@ -26,13 +27,19 @@ const props = defineProps<{
 const emit = defineEmits<{
   clickApparate: [index: number];
   clickCharacter: [playerId: number];
-  clickHand: [playerId: number, card: GameCard];
+  clickHand: [playerId: number, card: GameCard, cardIndex: number];
   clickTableau: [playerId: number, card: GameCard];
 }>();
 
 const character = computed(() => getPrimaryCharacter(props.player));
 const tableau = computed(() => [...props.player.tableau, EMPTY_CARD]);
 const isSelf = computed(() => props.player.id === props.boardState.playerId);
+const targetContext = computed<TargetContext>(() => ({
+  deadPlayers: props.boardState.deadPlayers,
+  orderedPlayers: props.players,
+  targets: props.targets,
+  viewerId: props.boardState.playerId,
+}));
 const isDead = computed(() => props.boardState.deadPlayers.includes(props.player.id));
 
 function selected(card: GameCard) {
@@ -64,7 +71,7 @@ function reactionSelected(card: GameCard) {
       <div>
         <div class="text-lg font-semibold">{{ player.name }}</div>
         <div class="text-xs uppercase tracking-[0.18em] text-[rgba(33,22,15,0.55)]">
-          {{ player.role || "Unknown role" }}
+          {{ player.role || "Role hidden" }}
           <span v-if="boardState.turn === player.id"> · current turn</span>
           <span v-else-if="isSelf"> · you</span>
         </div>
@@ -81,7 +88,7 @@ function reactionSelected(card: GameCard) {
       <GameplayCharacter
         v-if="character"
         :character="character"
-        :clickable="isCharacterTargetClickable(player, boardState.playerId, targets, players)"
+        :clickable="isCharacterTargetClickable(player, targetContext)"
         :selected="
           boardState.turnCycle.felix.some(
             (entry) => typeof entry === 'object' && 'id' in entry && entry.id === player.id,
@@ -98,9 +105,7 @@ function reactionSelected(card: GameCard) {
               v-for="(card, cardIndex) in tableau"
               :key="`${card.id || 'empty'}-${cardIndex}`"
               :card="card"
-              :clickable="
-                isTableauTargetClickable(player, boardState.playerId, targets, players, card)
-              "
+              :clickable="isTableauTargetClickable(player, card, targetContext)"
               :selected="selected(card)"
               @click="emit('clickTableau', player.id, card)"
             />
@@ -116,10 +121,10 @@ function reactionSelected(card: GameCard) {
               v-for="(card, cardIndex) in player.hand"
               :key="`${card.id}-${cardIndex}`"
               :card="card"
-              :concealed="!isSelf && !boardState.showCards"
-              :clickable="isHandTargetClickable(player, boardState.playerId, targets, players)"
+              :concealed="!isSelf && (!boardState.showCards || card.concealed)"
+              :clickable="isHandTargetClickable(player, targetContext)"
               :selected="selected(card) || reactionSelected(card)"
-              @click="emit('clickHand', player.id, card)"
+              @click="emit('clickHand', player.id, card, cardIndex)"
             />
           </div>
         </div>

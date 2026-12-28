@@ -5,6 +5,7 @@ const props = defineProps<{
   boardState: BoardViewState;
   canEndTurn: boolean;
   currentPlayer: PlayerState | null;
+  isDebugMode: boolean;
   nextTurn: number | null;
   players: PlayerState[];
   powerActions: Array<{ id: string; label: string }>;
@@ -54,7 +55,7 @@ const emit = defineEmits<{
               <span class="text-xs uppercase tracking-[0.14em] text-[rgba(33,22,15,0.55)]">
                 <template v-if="boardState.deadPlayers.includes(player.id)">dead</template>
                 <template v-else-if="player.id === boardState.turn">active</template>
-                <template v-else>{{ player.role || "role" }}</template>
+                <template v-else>{{ player.role || "role hidden" }}</template>
               </span>
             </div>
           </div>
@@ -78,6 +79,7 @@ const emit = defineEmits<{
           @click="emit('endTurn')"
         />
         <UButton
+          v-if="isDebugMode"
           color="neutral"
           variant="soft"
           :icon="boardState.showCards ? 'i-lucide-eye-off' : 'i-lucide-eye'"

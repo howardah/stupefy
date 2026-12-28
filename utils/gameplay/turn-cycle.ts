@@ -193,20 +193,28 @@ export function incrementTurn(
   turnOrder: number[],
   deadPlayers: number[],
 ): number {
-  let turnIndex = turnOrder.indexOf(currentTurn);
+  const turnIndex = turnOrder.indexOf(currentTurn);
   if (turnIndex === -1) {
     return turnOrder[0] ?? currentTurn;
   }
 
-  turnIndex += 1;
-  if (turnIndex >= turnOrder.length) turnIndex = 0;
-
-  while (deadPlayers.includes(turnOrder[turnIndex] ?? -1)) {
-    turnIndex += 1;
-    if (turnIndex >= turnOrder.length) turnIndex = 0;
+  for (let step = 1; step <= turnOrder.length; step += 1) {
+    const candidate = turnOrder[(turnIndex + step) % turnOrder.length]!;
+    if (!deadPlayers.includes(candidate)) return candidate;
   }
 
-  return turnOrder[turnIndex] ?? currentTurn;
+  // Everyone is dead, so there is nobody to pass the turn to.
+  return currentTurn;
+}
+
+export function canPlayerEndTurn(
+  state: Pick<BoardViewState, "deadPlayers" | "playerId" | "turn" | "turnCycle">,
+): boolean {
+  return (
+    state.turn === state.playerId &&
+    !state.deadPlayers.includes(state.playerId) &&
+    (state.turnCycle.phase === "initial" || state.turnCycle.phase === "stuck-in-azkaban")
+  );
 }
 
 export function clearTable(

@@ -28,6 +28,8 @@ function startStupefy(state: BoardViewState, subject: PlayerState) {
 
   state.deck = discarded.deck;
   state.turnCycle.shots -= 1;
+  // Power variants (Fenrir, Dobby) resolve exactly like a normal Stupefy from here on.
+  state.turnCycle.action = "stupefy";
   state.turnCycle.hotseat = subject.id;
   state.turnCycle.phase = "attack";
   const bystanderKey: GameEventBystanderKey = `bystanders-${instigator.id}`;
@@ -74,6 +76,8 @@ function startFreeStupefy(state: BoardViewState, subject: PlayerState, selfDamag
     applyDamage(state, instigator, 1, { source: "dobby" });
   }
 
+  // Power variants (Fenrir, Dobby) resolve exactly like a normal Stupefy from here on.
+  state.turnCycle.action = "stupefy";
   state.turnCycle.hotseat = subject.id;
   state.turnCycle.phase = "attack";
   const bystanderKey: GameEventBystanderKey = `bystanders-${instigator.id}`;

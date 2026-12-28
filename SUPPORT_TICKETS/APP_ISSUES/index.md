@@ -6,8 +6,8 @@ Critical: breaks or exposes a game. High: wrong results or a poor core experienc
 
 | Done | ID    | Priority | Writeup                                                              | Summary                                                                             |
 | ---- | ----- | -------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| [ ]  | AP-01 | Critical | [AP-01-hidden-information.md](./AP-01-hidden-information.md)         | Every player can see all hands and roles, and the server sends the full deck order. |
-| [ ]  | AP-02 | Critical | [AP-02-missing-authorization.md](./AP-02-missing-authorization.md)   | Anyone with a room name can read its password or overwrite its game.                |
+| [x]  | AP-01 | Critical | [AP-01-hidden-information.md](./AP-01-hidden-information.md)         | Every player can see all hands and roles, and the server sends the full deck order. |
+| [x]  | AP-02 | Critical | [AP-02-missing-authorization.md](./AP-02-missing-authorization.md)   | Anyone with a room name can read its password or overwrite its game.                |
 | [ ]  | AP-03 | High     | [AP-03-room-password-encoding.md](./AP-03-room-password-encoding.md) | Spaces, hyphens, accents, or a room name of three or more words break the password. |
 | [ ]  | AP-04 | High     | [AP-04-sync-conflicts.md](./AP-04-sync-conflicts.md)                 | Quick clicks and simultaneous moves are lost, with a misleading error.              |
 | [ ]  | AP-05 | High     | [AP-05-waiting-room-players.md](./AP-05-waiting-room-players.md)     | One person leaving or rejoining stops the game from ever starting.                  |

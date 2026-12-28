@@ -29,10 +29,10 @@ Every player can see all hands and roles, and the server sends the full deck ord
 
 ## Acceptance criteria
 
-- [ ] By default, players see only their own hand and permitted roles.
-- [ ] Production has no reveal control.
-- [ ] The API never returns other players' hands, hidden roles or deck order.
+- [x] By default, players see only their own hand and permitted roles.
+- [x] Production has no reveal control.
+- [x] The API never returns other players' hands, hidden roles or deck order.
 
 ## Issue Status
 
-Open
+Closed

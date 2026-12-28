@@ -1,14 +1,9 @@
-import type {
-  ErrorResult,
-  OpenWaitingRoomSummary,
-  WaitingRoomAccessState,
-  WaitingRoomGetQuery,
-  WaitingRoomState,
-} from "../types";
-import { decode } from "../encrypt";
+import type { OpenWaitingRoomSummary, PublicWaitingRoom, WaitingRoomAccessState } from "../types";
+import { assertPlayer, type PlayerSession } from "../auth/player-session";
+import { RoomError } from "../room-error";
 import { isGameRoomActive, isWaitingRoomAvailable } from "../room-lifecycle";
-import { normalizeRoomKey, normalizeRoomName, roomPasswordKey } from "../room";
-import { prunePresence } from "./lifecycle";
+import { normalizeRoomKey, normalizeRoomName } from "../room";
+import { prunePresence, toPublicRoom } from "./lifecycle";
 import {
   listWaitingCollectionNames,
   readGameRoom,
@@ -17,30 +12,15 @@ import {
   writeWaitingRoom,
 } from "./repository";
 
-type WaitingRoomResult = Array<ErrorResult | WaitingRoomState>;
-
-async function getWaitRoom(data: WaitingRoomGetQuery): Promise<WaitingRoomResult | undefined> {
+async function getWaitRoom(session: PlayerSession): Promise<PublicWaitingRoom> {
   return withClient(async (client) => {
-    const currentRoom = await readWaitingRoom(client, data.room);
-    if (!currentRoom) {
-      return [{ error: "room not found" }];
-    }
-    if (currentRoom.status === "archived") {
-      return [{ error: "room archived" }];
+    const room = await readWaitingRoom(client, session.room);
+    if (!room || room.status === "archived") {
+      throw new RoomError(404, "This room could not be found.");
     }
 
-    if (
-      currentRoom.password &&
-      currentRoom.password !== decode(data.key, roomPasswordKey(data.room))
-    ) {
-      return [{ error: "password incorrect" }];
-    }
-
-    if (!currentRoom.players.some((player) => player.id == data.id)) {
-      return [{ error: "user not found" }];
-    }
-
-    return [currentRoom];
+    assertPlayer(room, session);
+    return toPublicRoom(room);
   });
 }
 
@@ -58,7 +38,7 @@ async function getWaitRoomAccess(room: string): Promise<WaitingRoomAccessState> 
 
     return {
       exists: true,
-      hasPassword: typeof currentRoom.password === "string" && currentRoom.password.length > 0,
+      hasPassword: Boolean(currentRoom.passwordHash),
       roomName: currentRoom.roomName,
     };
   });
@@ -79,7 +59,7 @@ async function listOpenWaitRooms(): Promise<OpenWaitingRoomSummary[]> {
           await writeWaitingRoom(client, roomKey, waitingRoom);
           return null;
         }
-        if (typeof waitingRoom.password === "string" && waitingRoom.password.length > 0) {
+        if (waitingRoom.passwordHash) {
           return null;
         }
 

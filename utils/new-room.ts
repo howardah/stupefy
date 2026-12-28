@@ -10,6 +10,7 @@ interface NewRoomRequest {
   players: PlayerState[];
   room: string;
   sourceWaitingRoom?: string;
+  tokenHashes: Record<string, string>;
 }
 
 const ROOM_DOCUMENT_FILTER = { _id: 0 };
@@ -25,13 +26,36 @@ async function withClient<T>(runner: (client: MongoClient) => Promise<T>): Promi
   }
 }
 
-function samePlayers(left: PlayerState[], right: PlayerState[]): boolean {
-  const leftIds = left.map((player) => player.id).sort((a, b) => a - b);
-  const rightIds = right.map((player) => player.id).sort((a, b) => a - b);
+/** Tokens are unique per seat, so matching them proves this is the same group in the same room. */
+function sameSeats(left: Record<string, string> = {}, right: Record<string, string>): boolean {
+  const ids = Object.keys(right);
+  return ids.length === Object.keys(left).length && ids.every((id) => left[id] === right[id]);
+}
 
-  return (
-    leftIds.length === rightIds.length && leftIds.every((value, index) => value === rightIds[index])
-  );
+function isDuplicateKeyError(error: unknown): boolean {
+  return (error as { code?: number } | null)?.code === 11000;
+}
+
+/**
+ * Every client starts the game at once, so only the first write may create it. When the filter no
+ * longer matches, the upsert collides with the existing `_id` instead of dealing a second game.
+ */
+async function createOnce(
+  collection: Collection<GameState>,
+  current: GameState | null,
+  next: GameState,
+): Promise<GameState> {
+  try {
+    await collection.replaceOne({ _id: 0, last_updated: current?.last_updated ?? -1 }, next, {
+      upsert: true,
+    });
+    return next;
+  } catch (error) {
+    if (!isDuplicateKeyError(error)) throw error;
+    const winner = parseGameState(await collection.findOne(ROOM_DOCUMENT_FILTER));
+    if (!winner || !sameSeats(winner.tokenHashes, next.tokenHashes ?? {})) throw error;
+    return winner;
+  }
 }
 
 async function newRoom(data: NewRoomRequest): Promise<GameState[] | undefined> {
@@ -44,7 +68,11 @@ async function newRoom(data: NewRoomRequest): Promise<GameState[] | undefined> {
       const parsed = parseGameState(await collection.findOne(ROOM_DOCUMENT_FILTER));
       const current = parsed ? applyGameRoomLifecycle(parsed) : null;
 
-      if (current && isGameRoomActive(current) && samePlayers(current.players, data.players)) {
+      if (
+        current &&
+        isGameRoomActive(current) &&
+        sameSeats(current.tokenHashes, data.tokenHashes)
+      ) {
         return [current];
       }
 
@@ -57,11 +85,10 @@ async function newRoom(data: NewRoomRequest): Promise<GameState[] | undefined> {
         sourceWaitingRoom: data.sourceWaitingRoom ?? data.room,
         startedAt: current?.startedAt ?? now,
         status: "active",
+        tokenHashes: data.tokenHashes,
       });
 
-      await collection.replaceOne(ROOM_DOCUMENT_FILTER, nextState, { upsert: true });
-
-      return [nextState];
+      return [await createOnce(collection, parsed, nextState)];
     });
   } catch (error) {
     console.error("[new-room] Failed to create or load game room.", {

@@ -15,7 +15,7 @@ describe("room lifecycle", () => {
     const waitingRoom = applyWaitingRoomLifecycle(
       {
         chat: [],
-        password: false,
+        passwordHash: false,
         players: [{ id: 11, name: "Ada" }],
         roomName: "Table",
         last_updated: now - WAITING_ROOM_IDLE_TTL_MS - 1,
@@ -45,7 +45,7 @@ describe("room lifecycle", () => {
     expect(
       isWaitingRoomAvailable({
         chat: [],
-        password: false,
+        passwordHash: false,
         players: [],
         roomName: "X",
         status: "waiting",

@@ -6,11 +6,11 @@ Critical: breaks or exposes a game. High: wrong results or a poor core experienc
 
 | Done | ID    | Priority | Writeup                                                                | Summary                                                                                                 |
 | ---- | ----- | -------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| [ ]  | GP-01 | Critical | [GP-01-dismissable-prompts.md](./GP-01-dismissable-prompts.md)         | Closing an attack or Azkaban prompt cancels it and freezes the game for everyone.                       |
-| [ ]  | GP-02 | Critical | [GP-02-power-stupefy-response.md](./GP-02-power-stupefy-response.md)   | Targets of these powers cannot take the hit or block, so the game freezes.                              |
-| [ ]  | GP-03 | Critical | [GP-03-discard-pile-phases.md](./GP-03-discard-pile-phases.md)         | Fred & George get stuck every turn, and tableau cards can never be discarded.                           |
-| [ ]  | GP-04 | Critical | [GP-04-death-interruption-flow.md](./GP-04-death-interruption-flow.md) | Lily's and Molly's powers leave the old attack open, so victims are hit twice or the dead must respond. |
-| [ ]  | GP-05 | Critical | [GP-05-dead-player-state.md](./GP-05-dead-player-state.md)             | If everyone dies the browser hangs; dead players also keep their turn and can be healed.                |
+| [x]  | GP-01 | Critical | [GP-01-dismissable-prompts.md](./GP-01-dismissable-prompts.md)         | Closing an attack or Azkaban prompt cancels it and freezes the game for everyone.                       |
+| [x]  | GP-02 | Critical | [GP-02-power-stupefy-response.md](./GP-02-power-stupefy-response.md)   | Targets of these powers cannot take the hit or block, so the game freezes.                              |
+| [x]  | GP-03 | Critical | [GP-03-discard-pile-phases.md](./GP-03-discard-pile-phases.md)         | Fred & George get stuck every turn, and tableau cards can never be discarded.                           |
+| [x]  | GP-04 | Critical | [GP-04-death-interruption-flow.md](./GP-04-death-interruption-flow.md) | Lily's and Molly's powers leave the old attack open, so victims are hit twice or the dead must respond. |
+| [x]  | GP-05 | Critical | [GP-05-dead-player-state.md](./GP-05-dead-player-state.md)             | If everyone dies the browser hangs; dead players also keep their turn and can be healed.                |
 | [ ]  | GP-06 | High     | [GP-06-felix-no-damage.md](./GP-06-felix-no-damage.md)                 | Felix announces a hit but nobody loses health.                                                          |
 | [ ]  | GP-07 | High     | [GP-07-harry-immortal.md](./GP-07-harry-immortal.md)                   | Harry's "already saved" marker is lost on every save, so his power triggers forever.                    |
 | [ ]  | GP-08 | High     | [GP-08-biased-shuffles.md](./GP-08-biased-shuffles.md)                 | In two-player games the person who joins is always the Minister.                                        |

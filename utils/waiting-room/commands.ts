@@ -1,276 +1,204 @@
-import type {
-  ErrorResult,
-  GameState,
-  WaitingChatMessage,
-  WaitingPlayer,
-  WaitingRoomCreateQuery,
-  WaitingRoomJoinQuery,
-  WaitingRoomState,
-} from "../types";
+import type { GameState, WaitingRoomState } from "../types";
+import { createPlayerToken, hashPassword, hashToken, verifyPassword } from "../auth/credentials";
+import { assertPlayer, type PlayerSession } from "../auth/player-session";
 import { idGenerator } from "../db-tools";
 import { newRoom } from "../new-room";
 import { isGameRoomActive, isWaitingRoomAvailable } from "../room-lifecycle";
-import { normalizeRoomKey, normalizeRoomName } from "../room";
-import { areAllPlayersReady, ensureReadyMap, playersForGame } from "./lifecycle";
+import { RoomError } from "../room-error";
+import { normalizeRoomKey } from "../room";
+import { areAllPlayersReady, ensureReadyMap, playersForGame, toPublicRoom } from "./lifecycle";
 import { readGameRoom, readWaitingRoom, withClient, writeWaitingRoom } from "./repository";
 
-type WaitingRoomResult = Array<ErrorResult | WaitingRoomState>;
+interface EntryRequest {
+  password: string;
+  player: string;
+  room: string;
+}
 
-async function joinWaitRoom(data: WaitingRoomJoinQuery): Promise<WaitingRoomResult | undefined> {
+interface EntryResult {
+  roomName: string;
+  session: PlayerSession & { token: string };
+}
+
+const WELCOME_MESSAGE =
+  "Once everyone has joined the room, each player can click Ready. The game launches automatically once everyone is ready.";
+
+type Client = Parameters<Parameters<typeof withClient>[0]>[0];
+
+async function requireRoomFor(client: Client, session: PlayerSession): Promise<WaitingRoomState> {
+  const room = await readWaitingRoom(client, session.room);
+  if (!room || room.status === "archived") {
+    throw new RoomError(404, "This room could not be found.");
+  }
+  assertPlayer(room, session);
+  return room;
+}
+
+/** Loads the caller's room, saves the changes and returns what players may see. */
+async function changeRoom(
+  session: PlayerSession,
+  change: (room: WaitingRoomState) => Partial<WaitingRoomState>,
+) {
   return withClient(async (client) => {
-    const currentRoom = await readWaitingRoom(client, data.room);
-    if (!currentRoom) {
-      return [{ error: "room not found" }];
-    }
-    if (!isWaitingRoomAvailable(currentRoom)) {
-      return [{ error: "game already started" }];
-    }
-
-    if (currentRoom.password && currentRoom.password !== data.pw) {
-      return [{ error: "password incorrect" }];
-    }
-
-    const duplicateName = currentRoom.players.find((player) => player.name === data.player);
-    if (duplicateName) {
-      for (const sessionId in currentRoom.active || {}) {
-        if (Number(currentRoom.active?.[sessionId]) === duplicateName.id) {
-          return [
-            {
-              error: "There is another active user with the same name! Choose a different name.",
-            },
-          ];
-        }
-      }
-    }
-
-    const newPlayer = { name: data.player, id: idGenerator(currentRoom.players) };
-    const nextPlayers = [...currentRoom.players, newPlayer];
-    const nextState: WaitingRoomState = {
-      ...currentRoom,
-      players: nextPlayers,
-      ready: ensureReadyMap({
-        ...currentRoom,
-        players: nextPlayers,
-      } as WaitingRoomState),
-    };
-
-    return [await writeWaitingRoom(client, data.room, nextState)];
+    const room = await requireRoomFor(client, session);
+    return toPublicRoom(await writeWaitingRoom(client, session.room, { ...room, ...change(room) }));
   });
 }
 
-async function updateActive(data: {
-  data: Partial<WaitingRoomState>;
-  room: string;
-}): Promise<WaitingRoomResult | undefined> {
-  return withClient(async (client) => {
-    const currentRoom =
-      (await readWaitingRoom(client, data.room)) ??
-      ({
-        createdAt: Date.now(),
-        active: {},
-        activeUpdatedAt: {},
-        chat: [],
-        expiresAt: undefined,
-        password: false,
-        players: [],
-        ready: {},
-        roomName: normalizeRoomName(data.room),
-        status: "waiting",
-      } as WaitingRoomState);
-
-    const nextPlayers = data.data.players || currentRoom.players;
-    const nextState: WaitingRoomState = {
-      ...currentRoom,
-      ...data.data,
-      status: currentRoom.status ?? "waiting",
-      active: {
-        ...currentRoom.active,
-        ...data.data.active,
-      },
-      activeUpdatedAt: {
-        ...currentRoom.activeUpdatedAt,
-        ...data.data.activeUpdatedAt,
-      },
-      ready: ensureReadyMap({
-        ...currentRoom,
-        ...data.data,
-        players: nextPlayers,
-        ready: {
-          ...currentRoom.ready,
-          ...(data.data.ready as Record<string, boolean> | undefined),
-        },
-      } as WaitingRoomState),
-    };
-
-    return [await writeWaitingRoom(client, data.room, nextState)];
-  });
+function requireOpenRoom(room: WaitingRoomState | null): WaitingRoomState {
+  if (!room || room.status === "archived") {
+    throw new RoomError(404, "This room could not be found.");
+  }
+  if (!isWaitingRoomAvailable(room)) {
+    throw new RoomError(409, "This game has already started.");
+  }
+  return room;
 }
 
-async function updateReadyStatus(data: {
-  playerId: number | string;
-  ready: boolean;
-  room: string;
-}): Promise<WaitingRoomResult | undefined> {
-  return withClient(async (client) => {
-    const currentRoom = await readWaitingRoom(client, data.room);
-    if (!currentRoom) {
-      return [{ error: "room not found" }];
-    }
-    if (!isWaitingRoomAvailable(currentRoom)) {
-      return [{ error: "game already started" }];
-    }
+function requireFreeName(room: WaitingRoomState, name: string) {
+  const sameName = room.players.find((player) => player.name === name);
+  const activeIds = Object.values(room.active ?? {}).map(Number);
 
-    const playerKey = String(data.playerId);
-    if (!currentRoom.players.some((player) => String(player.id) === playerKey)) {
-      return [{ error: "user not found" }];
-    }
-
-    return [
-      await writeWaitingRoom(client, data.room, {
-        ...currentRoom,
-        ready: {
-          ...ensureReadyMap(currentRoom),
-          [playerKey]: data.ready,
-        },
-      }),
-    ];
-  });
+  if (sameName && activeIds.includes(sameName.id)) {
+    throw new RoomError(
+      409,
+      "There is another active user with the same name! Choose a different name.",
+    );
+  }
 }
 
-async function removeActiveSession(data: {
-  room: string;
-  sessionId: string;
-}): Promise<WaitingRoomResult | undefined> {
+async function joinWaitRoom(request: EntryRequest): Promise<EntryResult> {
   return withClient(async (client) => {
-    const currentRoom = await readWaitingRoom(client, data.room);
-    if (!currentRoom) {
-      return [{ error: "room not found" }];
+    const room = requireOpenRoom(await readWaitingRoom(client, request.room));
+
+    if (room.passwordHash && !(await verifyPassword(request.password, room.passwordHash))) {
+      throw new RoomError(403, "The password is incorrect.");
     }
+    requireFreeName(room, request.player);
 
-    const active = { ...currentRoom.active };
-    const activeUpdatedAt = { ...currentRoom.activeUpdatedAt };
-
-    delete active[data.sessionId];
-    delete activeUpdatedAt[data.sessionId];
-
-    return [
-      await writeWaitingRoom(client, data.room, {
-        ...currentRoom,
-        active,
-        activeUpdatedAt,
-      }),
-    ];
-  });
-}
-
-async function addChat(data: {
-  newChat: WaitingChatMessage;
-  room: string;
-}): Promise<WaitingChatMessage[] | undefined> {
-  return withClient(async (client) => {
-    const currentRoom = await readWaitingRoom(client, data.room);
-    if (!currentRoom || currentRoom.status === "archived") {
-      return undefined;
-    }
-
-    const nextState = await writeWaitingRoom(client, data.room, {
-      ...currentRoom,
-      chat: [...currentRoom.chat, data.newChat],
+    const token = createPlayerToken();
+    const playerId = idGenerator(room.players);
+    const players = [...room.players, { id: playerId, name: request.player }];
+    await writeWaitingRoom(client, request.room, {
+      ...room,
+      players,
+      ready: ensureReadyMap({ ...room, players }),
+      tokenHashes: { ...room.tokenHashes, [String(playerId)]: hashToken(token) },
     });
 
-    return nextState.chat;
+    return { roomName: room.roomName, session: { playerId, room: request.room, token } };
   });
 }
 
-async function makeWaitRoom(
-  info: WaitingRoomCreateQuery,
-): Promise<WaitingRoomResult | false | undefined> {
-  return withClient(async (client) => {
-    const roomName = normalizeRoomName(info.room);
-    const currentRoom = await readWaitingRoom(client, roomName);
-    const players: WaitingPlayer[] = [{ name: info.player, id: idGenerator([]) }];
-    const now = Date.now();
+async function isRoomTaken(client: Client, room: string): Promise<boolean> {
+  const current = await readWaitingRoom(client, room);
+  if (!current || current.status === "archived") return false;
+  if (isWaitingRoomAvailable(current)) return true;
 
-    const freshRoom: WaitingRoomState = {
+  const game = await readGameRoom(client, room);
+  return Boolean(game && isGameRoomActive(game));
+}
+
+async function makeWaitRoom(request: EntryRequest): Promise<EntryResult> {
+  return withClient(async (client) => {
+    if (await isRoomTaken(client, request.room)) {
+      throw new RoomError(409, "This room already exists and is still active.");
+    }
+
+    const token = createPlayerToken();
+    const playerId = idGenerator([]);
+    const now = Date.now();
+    await writeWaitingRoom(client, request.room, {
       active: {},
       activeUpdatedAt: {},
+      archivedAt: undefined,
+      chat: [{ player: 100, text: WELCOME_MESSAGE, time: now }],
       createdAt: now,
-      chat: [
-        {
-          text: "Once everyone has joined the room, each player can click Ready. The game launches automatically once everyone is ready.",
-          player: 100,
-          time: Date.now(),
-        },
-      ],
       expiresAt: undefined,
+      gameRoomKey: undefined,
       last_updated: now,
-      password: info.pw || false,
-      players,
-      ready: { [String(players[0]?.id || 0)]: false },
-      roomName,
+      passwordHash: request.password ? await hashPassword(request.password) : false,
+      players: [{ id: playerId, name: request.player }],
+      ready: { [String(playerId)]: false },
+      roomName: request.room,
+      startedAt: undefined,
       status: "waiting",
-    };
+      tokenHashes: { [String(playerId)]: hashToken(token) },
+    });
 
-    if (!currentRoom) {
-      return [await writeWaitingRoom(client, roomName, freshRoom)];
-    }
-
-    const currentGame = await readGameRoom(client, roomName);
-
-    if (currentRoom.status === "archived") {
-      return [await writeWaitingRoom(client, roomName, freshRoom)];
-    }
-
-    if (!currentGame || !isGameRoomActive(currentGame)) {
-      if (!isWaitingRoomAvailable(currentRoom)) {
-        return [await writeWaitingRoom(client, roomName, freshRoom)];
-      }
-
-      return false;
-    }
-
-    return false;
+    return { roomName: request.room, session: { playerId, room: request.room, token } };
   });
 }
 
-async function startWaitRoomGame(room: string): Promise<GameState[] | undefined> {
-  return withClient(async (client) => {
-    const currentRoom = await readWaitingRoom(client, room);
-    if (!currentRoom) {
-      return undefined;
-    }
+async function updateActive(session: PlayerSession, sessionId: string) {
+  return changeRoom(session, (room) => ({
+    active: { ...room.active, [sessionId]: session.playerId },
+    activeUpdatedAt: { ...room.activeUpdatedAt, [sessionId]: Date.now() },
+  }));
+}
 
-    const roomKey = normalizeRoomKey(room);
+async function removeActiveSession(session: PlayerSession, sessionId: string) {
+  return changeRoom(session, (room) => {
+    const active = { ...room.active };
+    const activeUpdatedAt = { ...room.activeUpdatedAt };
+
+    if (Number(active[sessionId]) === session.playerId) {
+      delete active[sessionId];
+      delete activeUpdatedAt[sessionId];
+    }
+    return { active, activeUpdatedAt };
+  });
+}
+
+async function updateReadyStatus(session: PlayerSession, isReady: boolean) {
+  return changeRoom(session, (room) => {
+    requireOpenRoom(room);
+    return { ready: { ...ensureReadyMap(room), [String(session.playerId)]: isReady } };
+  });
+}
+
+async function addChat(session: PlayerSession, text: string) {
+  return changeRoom(session, (room) => ({
+    chat: [...room.chat, { player: session.playerId, text, time: Date.now() }],
+  }));
+}
+
+async function startWaitRoomGame(session: PlayerSession): Promise<GameState> {
+  return withClient(async (client) => {
+    const room = await requireRoomFor(client, session);
+    const roomKey = normalizeRoomKey(session.room);
     const existingGame = await readGameRoom(client, roomKey);
 
-    if (currentRoom.status === "in-game" && existingGame && isGameRoomActive(existingGame)) {
-      return [existingGame];
+    if (room.status === "in-game" && existingGame && isGameRoomActive(existingGame)) {
+      return existingGame;
     }
 
-    if (!areAllPlayersReady(currentRoom) || !isWaitingRoomAvailable(currentRoom)) {
-      return undefined;
+    if (!areAllPlayersReady(room) || !isWaitingRoomAvailable(room)) {
+      throw new RoomError(
+        409,
+        "The game cannot start until every player in the waiting room is ready.",
+      );
     }
 
-    const gameRooms = await newRoom({
-      players: playersForGame(currentRoom),
+    const games = await newRoom({
+      players: playersForGame(room),
       room: roomKey,
-      sourceWaitingRoom: currentRoom.roomName,
+      sourceWaitingRoom: room.roomName,
+      tokenHashes: room.tokenHashes ?? {},
     });
-
-    if (!gameRooms?.[0]) {
-      return undefined;
+    if (!games?.[0]) {
+      throw new RoomError(500, "Unable to create the game.");
     }
 
-    await writeWaitingRoom(client, room, {
-      ...currentRoom,
+    await writeWaitingRoom(client, session.room, {
+      ...room,
       expiresAt: undefined,
       gameRoomKey: roomKey,
       last_updated: Date.now(),
-      startedAt: currentRoom.startedAt ?? Date.now(),
+      startedAt: room.startedAt ?? Date.now(),
       status: "in-game",
     });
-
-    return gameRooms;
+    return games[0];
   });
 }
 

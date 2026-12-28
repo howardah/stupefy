@@ -29,10 +29,10 @@ Fred & George get stuck every turn, and tableau cards can never be discarded.
 
 ## Acceptance criteria
 
-- [ ] Fred & George can draw three, discard one and continue their turn.
-- [ ] A player can discard a wand and then play another.
-- [ ] Tests cover both phases.
+- [x] Fred & George can draw three, discard one and continue their turn.
+- [x] A player can discard a wand and then play another.
+- [x] Tests cover both phases.
 
 ## Issue Status
 
-Open
+Closed

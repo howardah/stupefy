@@ -1,5 +1,5 @@
 import type { BoardViewState, GameEvent } from "../../types";
-import { cardsIncludeName, getPrimaryCharacter } from "../core";
+import { cardsIncludeName, getPrimaryCharacter, isAlive } from "../core";
 import { createResolutionEvent } from "../events";
 import { ignoresOpposingTableau } from "../powers";
 import { cycleCleanse } from "../turn-cycle";
@@ -86,7 +86,8 @@ function startThreeBroomsticks(state: BoardViewState) {
   }
 
   state.deck = discarded.deck;
-  state.players.forEach((player) => {
+  const livingPlayers = state.players.filter((player) => isAlive(player, state.deadPlayers));
+  livingPlayers.forEach((player) => {
     const character = getPrimaryCharacter(player);
     if (character && character.health < character.maxHealth) {
       character.health += 1;

@@ -67,6 +67,14 @@ Ported into:
 
 These remain unported and are the Phase 6 / Phase 8 input set.
 
+## Commands and Player Views
+
+- `utils/gameplay/commands/`: every move a player can make. `parse.ts` checks the shape of untrusted input, `apply.ts` runs a command against the full game state, and each handler checks turn, phase and targets itself.
+- `utils/gameplay/player-view.ts`: the only shape of a game that may leave the server. New state fields stay private until they are listed there.
+- `utils/gameplay/power-actions.ts`: which character powers are available, shared by the board and the server.
+
+The browser sends a command to `server/routes/database/players/command.post.ts` and draws the view it gets back. It never applies rules itself. Cards in other hands are placeholders, so moves against them name a position instead of a card id.
+
 ## Composable Targets
 
 - `composables/gameplay/useRoomState.ts`

@@ -30,10 +30,10 @@ Closing an attack or Azkaban prompt cancels it and freezes the game for everyone
 
 ## Acceptance criteria
 
-- [ ] Attack, duel, death, Azkaban, Diagon Alley and start-of-turn prompts have no dismiss control.
-- [ ] `clearResolutionAction` leaves a non-resolution event in place, covered by a test.
-- [ ] Resolution messages can still be dismissed.
+- [x] Attack, duel, death, Azkaban, Diagon Alley and start-of-turn prompts have no dismiss control.
+- [x] `clearResolutionAction` leaves a non-resolution event in place, covered by a test.
+- [x] Resolution messages can still be dismissed.
 
 ## Issue Status
 
-Open
+Closed

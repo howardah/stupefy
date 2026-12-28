@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import type { GameCard } from "~/utils/types";
+import { useBoardAlerts } from "~/composables/gameplay/useBoardAlerts";
 import { useBoardController } from "~/composables/gameplay/useBoardController";
 import { usePlayRoomSync } from "~/composables/gameplay/usePlayRoomSync";
 import { usePlayStatusItems } from "~/composables/gameplay/usePlayStatusItems";
 import { useRoomState } from "~/composables/gameplay/useRoomState";
 import { useTurnCycle } from "~/composables/gameplay/useTurnCycle";
-import { normalizeRoomKey } from "~/utils/room";
+import { requestErrorMessage } from "~/utils/request-error";
 
 definePageMeta({
   middleware: "play-query",
@@ -13,15 +13,10 @@ definePageMeta({
 
 const route = useRoute();
 const api = useDatabaseApi();
-const toast = useToast();
 
 const roomName = computed(() => String(route.query.room || ""));
-const playerId = computed(() => Number(route.query.id || 0));
-const normalizedRoomKey = computed(() => normalizeRoomKey(roomName.value));
-
 const playQuery = computed(() => ({
-  id: playerId.value,
-  key: route.query.key ? String(route.query.key) : undefined,
+  id: Number(route.query.id || 0),
   room: roomName.value,
 }));
 
@@ -30,22 +25,24 @@ const {
   error,
   status,
 } = await useAsyncData(
-  () => `game-room-state:${normalizedRoomKey.value}`,
-  () => api.getGameRoom({ room: normalizedRoomKey.value }),
-  {
-    watch: [normalizedRoomKey],
-  },
+  () => `game-room-state:${playQuery.value.room}:${playQuery.value.id}`,
+  () => api.getGame({ playerId: playQuery.value.id, room: playQuery.value.room }),
+);
+const loadError = computed(() =>
+  requestErrorMessage(error.value, "The game could not be loaded. Try again."),
 );
 
-const { boardState: sourceBoardState, currentRoom } = useRoomState({
+const { alerts, clearAlerts, pushAlert, removeAlert } = useBoardAlerts();
+const { boardState, isDebugMode, toggleCards } = useRoomState({ playQuery, roomState });
+const { realtimeRoom, reloadRoom, sendCommand } = usePlayRoomSync({
+  api,
   playQuery,
+  pushAlert,
   roomState,
 });
 const {
   actions,
-  alerts,
   availableTargets,
-  boardState,
   canEndTurn,
   chooseAction,
   chooseCharacter,
@@ -59,35 +56,21 @@ const {
   handleTableauClick,
   orderedPlayers,
   powerActions,
-  removeAlert,
-  resetBoard,
-  toggleCards,
   usePowerAction,
-  mutationNonce,
-} = useBoardController(sourceBoardState);
-const { currentPlayer, nextTurn } = useTurnCycle(computed(() => boardState.value));
-const { realtimeRoom, reloadRoom } = usePlayRoomSync({
-  api,
-  boardState,
-  currentRoom,
-  mutationNonce,
-  normalizedRoomKey,
-  playerId,
-  playQuery,
-  roomState,
-  toast,
-});
+} = useBoardController(boardState, sendCommand);
+const { currentPlayer, nextTurn } = useTurnCycle(boardState);
 const { statusItems } = usePlayStatusItems({
   availableTargets,
   boardState,
   lastSyncedAt: realtimeRoom.lastSyncedAt,
-  playerId,
+  playerId: computed(() => playQuery.value.id),
 });
 const realtimeStatus = computed(() => realtimeRoom.status.value);
 const realtimeErrorMessage = computed(() => realtimeRoom.errorMessage.value);
 
-function onTableClick(card: GameCard) {
-  handleTableClick(card);
+function resetBoard() {
+  clearAlerts();
+  void reloadRoom();
 }
 </script>
 
@@ -132,11 +115,11 @@ function onTableClick(card: GameCard) {
       color="error"
       variant="subtle"
       title="Unable to load this game room"
-      :description="error.message"
+      :description="loadError"
     />
 
     <UAlert
-      v-else-if="!currentRoom || !boardState"
+      v-else-if="!boardState"
       color="warning"
       variant="subtle"
       title="Room not found"
@@ -152,6 +135,14 @@ function onTableClick(card: GameCard) {
         variant="subtle"
         title="Connection needs attention"
         :description="realtimeErrorMessage"
+      />
+
+      <UAlert
+        v-if="isDebugMode"
+        color="warning"
+        variant="subtle"
+        title="Debug mode is on"
+        description="Every player can see all hands, roles and the deck."
       />
 
       <div class="flex flex-wrap gap-x-5 gap-y-2 text-sm text-[rgba(33,22,15,0.72)]">
@@ -170,6 +161,7 @@ function onTableClick(card: GameCard) {
         :board-state="boardState"
         :can-end-turn="canEndTurn"
         :current-player="currentPlayer"
+        :is-debug-mode="isDebugMode"
         :next-turn="nextTurn"
         :ordered-players="orderedPlayers"
         :power-actions="powerActions"
@@ -182,7 +174,7 @@ function onTableClick(card: GameCard) {
         @click-character="handleCharacterClick"
         @click-deck-pile="handleDeckClick"
         @click-hand="handleHandClick"
-        @click-table="onTableClick"
+        @click-table="handleTableClick"
         @click-tableau="handleTableauClick"
         @close-alert="removeAlert"
         @end-turn="endTurn"

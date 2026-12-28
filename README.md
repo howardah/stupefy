@@ -36,6 +36,22 @@ A [`docker-config.yaml`](docker-config.yaml) file starts both the app and a loca
 
 The app will be available at [localhost:3000](http://localhost:3000) and MongoDB at `localhost:27017`.
 
+## Debug Mode
+
+Players normally see only their own hand and role, plus the Minister's role and those of dead players. To test with open hands, set this environment variable and restart the server:
+
+    NUXT_PUBLIC_DEBUG_MODE=true
+
+It works with `bun run dev` (through `.env`) and with the built Docker image (under `environment:`). The board then shows a warning and a button to show or hide hands.
+
+**Keep it off in public deployments.** It sends every hand, every role and the deck order to every player. It is off by default, and any value other than `true` leaves it off. Players still need their own session to see or change a game.
+
+## Player Sessions
+
+Creating or joining a room gives the browser a private cookie for that seat, valid for seven days. Copying a game's URL to another browser does not carry the seat with it. Room passwords are stored only as salted hashes.
+
+Rooms and games created before sessions were added cannot be reopened. Create them again under the same name.
+
 ## Other Scripts
 
     bun run build       # Production build
@@ -59,7 +75,6 @@ Two notes regarding the current setup:
 
 Some features are still in progress:
 
-- The game is currently in active development and provides the ability to see all players' hands during gameplay. If you are wanting to play the game, this should be disabled per-player before starting.
 - There is no end-game summary, nor does the code check for win conditions. Players must recognize when the game has ended.
 - Rooms do not auto-close after a game ends. The room name will not be reusable until the room expires after 3 days of inactivity.
 - Rules and functionality are not explained in the UI.

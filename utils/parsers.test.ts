@@ -56,7 +56,7 @@ describe("parsers", () => {
   test("parseWaitingRoomState filters invalid presence and ready maps", () => {
     const parsed = parseWaitingRoomState({
       roomName: "Room",
-      password: false,
+      passwordHash: false,
       players: [{ id: 11, name: "Ada" }],
       chat: [{ player: 11, text: "Hi", time: 123 }],
       active: { one: "abc", two: {}, three: 9 },
@@ -67,5 +67,15 @@ describe("parsers", () => {
     expect(parsed?.active).toEqual({ one: "abc", three: 9 });
     expect(parsed?.activeUpdatedAt).toEqual({ one: 100 });
     expect(parsed?.ready).toEqual({ "11": true });
+  });
+
+  test("rooms saved before player sessions existed are closed, not opened to everyone", () => {
+    const legacy = { password: "hunter2", players: [{ id: 11, name: "Ada" }], status: "waiting" };
+
+    expect(parseWaitingRoomState(legacy)?.status).toBe("archived");
+    expect(JSON.stringify(parseWaitingRoomState(legacy))).not.toContain("hunter2");
+    expect(parseWaitingRoomState({ ...legacy, tokenHashes: { "11": "x" } })?.status).toBe(
+      "waiting",
+    );
   });
 });

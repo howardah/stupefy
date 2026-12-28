@@ -136,7 +136,7 @@ export function createBoardViewState(setupObj: GameState, query: PlayQuery): Boa
     playerRoom: query.room,
     players,
     running: true,
-    showCards: true,
+    showCards: false,
     table: setupObj.table || [],
     turn: setupObj.turn,
     turnCycle: setupObj.turnCycle,

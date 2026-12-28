@@ -1,8 +1,4 @@
-import { setResponseHeader } from "h3";
 import { listOpenWaitRooms } from "~/utils/waitingRoomDB";
+import { defineRoomHandler } from "~/server/utils/room-request";
 
-export default defineEventHandler(async (event) => {
-  setResponseHeader(event, "Access-Control-Allow-Origin", "*");
-
-  return listOpenWaitRooms();
-});
+export default defineRoomHandler(() => listOpenWaitRooms());

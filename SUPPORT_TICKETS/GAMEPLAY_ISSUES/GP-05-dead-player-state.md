@@ -30,11 +30,11 @@ If everyone dies the browser hangs; dead players also keep their turn and can be
 
 ## Acceptance criteria
 
-- [ ] `incrementTurn` returns when all players are dead.
-- [ ] Three Broomsticks never changes a dead player.
-- [ ] The turn moves on when the active player dies.
-- [ ] Tests cover all three.
+- [x] `incrementTurn` returns when all players are dead.
+- [x] Three Broomsticks never changes a dead player.
+- [x] The turn moves on when the active player dies.
+- [x] Tests cover all three.
 
 ## Issue Status
 
-Open
+Closed

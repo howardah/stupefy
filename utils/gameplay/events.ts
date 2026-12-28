@@ -6,11 +6,42 @@ import type {
   PopupOption,
   PopupState,
 } from "../types";
-import { cardsIncludeName, getPrimaryCharacter, titleCase } from "./core";
+import { cardsIncludeName, isAlive, titleCase } from "./core";
 import { canUseHideCards, ignoresOpposingTableau } from "./powers";
 
 export function eventIndex(events: GameEvent[], message: string): number {
   return events.findIndex((event) => event.popup?.message?.includes(message));
+}
+
+export function isResolutionEvent(event: GameEvent | null | undefined): boolean {
+  return event?.cardType === "resolution";
+}
+
+export function isMollyPrompt(event: GameEvent | null | undefined): boolean {
+  return Boolean(event?.popup?.options.some((option) => option.function === "molly"));
+}
+
+function getPromptHint(event: GameEvent): string {
+  if (isMollyPrompt(event)) return "Click another player's character, or choose skip.";
+
+  const options = event.popup?.options.map((option) => option.function) ?? [];
+  if (options.includes("playProtego") || options.includes("playStupefy")) {
+    return "To defend, select a card from your hand first, then choose an option.";
+  }
+  if (options.includes("duel")) {
+    return "To fight back, select a Stupefy from your hand first, then choose an option.";
+  }
+
+  switch (event.cardType) {
+    case "azkaban":
+      return "Click the draw pile to draw a card.";
+    case "diagon_alley":
+      return "Click a card on the table to take it.";
+    case "felix_felicis":
+      return "Click one or two characters, then choose an option.";
+    default:
+      return "Choose what happens next.";
+  }
 }
 
 export function getPopupState(events: GameEvent[] | undefined, playerId: number): PopupState {
@@ -20,7 +51,9 @@ export function getPopupState(events: GameEvent[] | undefined, playerId: number)
     if (firstEvent.target.includes(playerId) && firstEvent.popup) {
       return {
         ...firstEvent.popup,
-        canDismiss: true,
+        canDismiss: isResolutionEvent(firstEvent),
+        hint: isResolutionEvent(firstEvent) ? undefined : getPromptHint(firstEvent),
+        isBystander: false,
       };
     }
 
@@ -30,6 +63,7 @@ export function getPopupState(events: GameEvent[] | undefined, playerId: number)
       return {
         ...bystanderPopup,
         canDismiss: false,
+        isBystander: true,
       };
     }
 
@@ -37,6 +71,7 @@ export function getPopupState(events: GameEvent[] | undefined, playerId: number)
       return {
         ...firstEvent.bystanders,
         canDismiss: false,
+        isBystander: true,
       };
     }
   }
@@ -93,10 +128,8 @@ export function resolveSystemEvent(
 
 export function deathCheck(players: PlayerState[], deadPlayers: number[]): number[] {
   return players
-    .filter((player) => {
-      const character = getPrimaryCharacter(player);
-      return Boolean(character && character.health === 0 && !deadPlayers.includes(player.id));
-    })
+    .filter((player) => !Array.isArray(player.character))
+    .filter((player) => !isAlive(player) && !deadPlayers.includes(player.id))
     .map((player) => player.id);
 }
 

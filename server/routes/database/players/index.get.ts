@@ -1,9 +1,8 @@
-import { getQuery, setResponseHeader } from "h3";
-import { getRoom } from "~/utils/stupefyDB";
+import { getPlayerGame } from "~/utils/stupefyDB";
+import { isDebugMode } from "~/server/utils/debug-mode";
+import { defineRoomHandler, readFields, readSession } from "~/server/utils/room-request";
 
-export default defineEventHandler(async (event) => {
-  setResponseHeader(event, "Access-Control-Allow-Origin", "*");
-
-  const query = getQuery(event) as { room?: string };
-  return getRoom(query.room || "");
+export default defineRoomHandler(async (event) => {
+  const session = readSession(event, await readFields(event));
+  return getPlayerGame(session, { revealAll: isDebugMode(event) });
 });

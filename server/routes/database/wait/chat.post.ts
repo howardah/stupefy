@@ -1,13 +1,12 @@
-import { readBody, setResponseHeader } from "h3";
 import { addChat } from "~/utils/waitingRoomDB";
+import {
+  defineRoomHandler,
+  readFields,
+  readSession,
+  requireText,
+} from "~/server/utils/room-request";
 
-export default defineEventHandler(async (event) => {
-  setResponseHeader(event, "Access-Control-Allow-Origin", "*");
-
-  const body = (await readBody(event)) as {
-    newChat: { player: number; text: string; time: number };
-    room: string;
-  };
-
-  return addChat(body);
+export default defineRoomHandler(async (event) => {
+  const body = await readFields(event);
+  return addChat(readSession(event, body), requireText(body, "text"));
 });

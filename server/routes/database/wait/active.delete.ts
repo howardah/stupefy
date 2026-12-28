@@ -1,13 +1,12 @@
-import { readBody, setResponseHeader } from "h3";
 import { removeActiveSession } from "~/utils/waitingRoomDB";
+import {
+  defineRoomHandler,
+  readFields,
+  readSession,
+  requireText,
+} from "~/server/utils/room-request";
 
-export default defineEventHandler(async (event) => {
-  setResponseHeader(event, "Access-Control-Allow-Origin", "*");
-
-  const body = (await readBody(event)) as {
-    room: string;
-    sessionId: string;
-  };
-
-  return removeActiveSession(body);
+export default defineRoomHandler(async (event) => {
+  const body = await readFields(event);
+  return removeActiveSession(readSession(event, body), requireText(body, "sessionId"));
 });

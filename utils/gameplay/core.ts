@@ -40,6 +40,11 @@ export function getPrimaryCharacter(player: PlayerState): CharacterCard | null {
   return player.character ?? null;
 }
 
+export function isAlive(player: PlayerState, deadPlayers: number[] = []): boolean {
+  const character = getPrimaryCharacter(player);
+  return Boolean(character && character.health > 0) && !deadPlayers.includes(player.id);
+}
+
 export function cloneDeck(deck: DeckState): DeckState {
   return {
     ...deck,

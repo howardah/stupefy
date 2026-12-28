@@ -174,6 +174,8 @@ export interface CardPower {
 }
 
 export interface GameCard {
+  /** Set on placeholders the server sends in place of cards the viewer may not see. */
+  concealed?: boolean;
   id?: number;
   name: string;
   fileName?: string;
@@ -300,6 +302,8 @@ export interface PopupOption {
 
 export interface PopupState {
   canDismiss?: boolean;
+  hint?: string;
+  isBystander?: boolean;
   message: string;
   options: PopupOption[];
   popupType?: PopupType;
@@ -329,6 +333,8 @@ export interface GameState {
   sourceWaitingRoom?: string;
   startedAt?: number;
   status?: GameRoomStatus;
+  /** Hashed session token per player id. Never leaves the server. */
+  tokenHashes?: Record<string, string>;
   turn: number;
   turnCycle: TurnCycle;
   turnOrder: number[];
@@ -336,27 +342,17 @@ export interface GameState {
 }
 
 export type GameRoomDocument = GameState;
-export type GameRoomApiResponse = GameState[] | false;
 
-export interface GameRoomSyncRequest {
-  data: Partial<GameState>;
-  expectedLastUpdated?: number;
-  playerId: number;
-  room: string;
-  transport: RealtimeTransportStrategy;
-}
-
-export interface GameRoomSyncResponse {
-  conflict: boolean;
-  ok: boolean;
-  room: GameState | null;
-  transport: RealtimeTransportStrategy;
-  updated: boolean;
+export interface GameCommandResponse {
+  alerts: Array<Pick<BoardAlert, "message" | "tone">>;
+  /** False when the command was refused or changed nothing. */
+  applied: boolean;
+  /** The game as the requesting player may see it. */
+  room: GameState;
 }
 
 export interface PlayQuery {
   id: number;
-  key?: string;
   room: string;
 }
 
@@ -376,8 +372,6 @@ export interface BoardViewState {
   turnCycle: TurnCycle;
   turnOrder: number[];
 }
-
-export type BoardMutationKind = "gameplay" | "presentation";
 
 export interface BoardAlert {
   id: string;
@@ -406,39 +400,34 @@ export interface WaitingRoomState {
   expiresAt?: number;
   gameRoomKey?: string;
   last_updated?: number;
-  password: false | string;
+  /** Salted hash, or false for an open room. Never leaves the server. */
+  passwordHash: false | string;
   players: WaitingPlayer[];
   ready?: Record<string, boolean>;
   roomName: string;
   startedAt?: number;
   status?: WaitingRoomStatus;
+  /** Hashed session token per player id. Never leaves the server. */
+  tokenHashes?: Record<string, string>;
+}
+
+/** What players in the room receive. */
+export interface PublicWaitingRoom {
+  activePlayerIds: number[];
+  chat: WaitingChatMessage[];
+  hasPassword: boolean;
+  players: WaitingPlayer[];
+  ready: Record<string, boolean>;
+  roomName: string;
+  status: WaitingRoomStatus;
+}
+
+export interface RoomEntry {
+  playerId: number;
+  roomName: string;
 }
 
 export type WaitingRoomDocument = WaitingRoomState;
-export type WaitingRoomApiResponse = Array<ErrorResult | WaitingRoomState>;
-
-export interface ErrorResult {
-  error: string;
-}
-
-export interface WaitingRoomJoinQuery {
-  player: string;
-  pw?: string;
-  room: string;
-}
-
-export interface WaitingRoomGetQuery {
-  id: number | string;
-  key: string;
-  room: string;
-}
-
-export interface WaitingRoomCreateQuery {
-  player: string;
-  pw?: string;
-  room: string;
-}
-
 export interface WaitingRoomAccessState {
   exists: boolean;
   hasPassword: boolean;

@@ -1,4 +1,5 @@
 import type { BoardViewState, GameplayTarget, TurnCycle } from "../types";
+import { isMollyPrompt } from "./events";
 
 export function getCardTargets(name: string, turnCycle: TurnCycle): GameplayTarget[] {
   const targets: GameplayTarget[] = [];
@@ -75,10 +76,21 @@ export function getCardTargets(name: string, turnCycle: TurnCycle): GameplayTarg
 }
 
 export function getAvailableTargets(
-  state: Pick<BoardViewState, "events" | "playerId" | "turn" | "turnCycle">,
+  state: Pick<BoardViewState, "deadPlayers" | "events" | "playerId" | "turn" | "turnCycle">,
 ): GameplayTarget[] {
   const turnCycle = state.turnCycle;
   const targets: GameplayTarget[] = [];
+
+  if (turnCycle.phase === "death") {
+    const currentEvent = state.events[0];
+    return isMollyPrompt(currentEvent) && currentEvent!.target.includes(state.playerId)
+      ? ["characters"]
+      : [];
+  }
+
+  if (state.deadPlayers.includes(state.playerId)) {
+    return [];
+  }
 
   if (state.turn === state.playerId) {
     if (turnCycle.phase === "initial" || turnCycle.phase === "stuck-in-azkaban") {

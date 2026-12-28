@@ -1,4 +1,4 @@
-import type { GameState, PlayerState, WaitingRoomState } from "../types";
+import type { GameState, PlayerState, PublicWaitingRoom, WaitingRoomState } from "../types";
 import { applyGameRoomLifecycle, applyWaitingRoomLifecycle } from "../room-lifecycle";
 
 function prunePresence(room: WaitingRoomState): WaitingRoomState {
@@ -19,6 +19,19 @@ function prunePresence(room: WaitingRoomState): WaitingRoomState {
     activeUpdatedAt,
     ready: { ...room.ready },
   });
+}
+
+/** Lists fields one by one so the password hash and session tokens can never slip out. */
+function toPublicRoom(room: WaitingRoomState): PublicWaitingRoom {
+  return {
+    activePlayerIds: [...new Set(Object.values(room.active ?? {}).map(Number))],
+    chat: room.chat,
+    hasPassword: Boolean(room.passwordHash),
+    players: room.players.map(({ id, name }) => ({ id, name })),
+    ready: ensureReadyMap(room),
+    roomName: room.roomName,
+    status: room.status ?? "waiting",
+  };
 }
 
 function ensureReadyMap(room: WaitingRoomState): Record<string, boolean> {
@@ -64,4 +77,11 @@ function normalizeGameRoom(room: GameState | null) {
   return room ? applyGameRoomLifecycle(room) : null;
 }
 
-export { areAllPlayersReady, ensureReadyMap, normalizeGameRoom, playersForGame, prunePresence };
+export {
+  areAllPlayersReady,
+  ensureReadyMap,
+  normalizeGameRoom,
+  playersForGame,
+  prunePresence,
+  toPublicRoom,
+};

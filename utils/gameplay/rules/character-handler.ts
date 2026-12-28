@@ -1,7 +1,7 @@
 import type { BoardViewState, CharacterPowerName } from "../../types";
 import { isCharacterPowerName } from "../../types";
-import { cardIndex, getPrimaryCharacter } from "../core";
-import { createResolutionEvent } from "../events";
+import { cardIndex, getPrimaryCharacter, isAlive } from "../core";
+import { createResolutionEvent, isMollyPrompt } from "../events";
 import { cycleCleanse } from "../turn-cycle";
 import {
   startFelixSelection,
@@ -10,16 +10,14 @@ import {
   startStupefy,
   startWizardsDuel,
 } from "./actions";
-import { applyAdvancedDeaths } from "./death";
+import { settleMollyEstate } from "./death";
 import {
-  clearCurrentEvent,
   discardSelected,
   getCurrentEvent,
   getPlayerById,
   maybeRewardHermione,
   maybeTriggerLockhart,
   resetTurnSelection,
-  restoreTurnCycleAfterDeath,
   type PushAlert,
   type RuleResult,
   viewerPlayer,
@@ -39,18 +37,16 @@ function handleRuleCharacterClick(
 
   if (
     state.turnCycle.phase === "death" &&
-    currentEvent?.cardType === "molly_weasley" &&
+    currentEvent &&
+    isMollyPrompt(currentEvent) &&
     currentEvent.target.includes(state.playerId)
   ) {
     const molly = viewerPlayer(state);
-    if (!molly || molly.id === targetPlayer.id) {
+    if (!molly || !isAlive(targetPlayer, state.deadPlayers)) {
       return { handled: true };
     }
 
-    targetPlayer.hand.unshift(...molly.hand.splice(0));
-    clearCurrentEvent(state);
-    applyAdvancedDeaths(state, "molly-skip");
-    restoreTurnCycleAfterDeath(state);
+    settleMollyEstate(state, molly, targetPlayer);
     return { handled: true };
   }
 

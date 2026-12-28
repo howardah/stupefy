@@ -63,7 +63,8 @@ async function writeWaitingRoom(
 
   await collection.updateOne(
     ROOM_DOCUMENT_FILTER,
-    { $set: updateData, $setOnInsert: { _id: 0 } },
+    // Rooms used to keep a plain `password`; drop it whenever one is written again.
+    { $set: updateData, $setOnInsert: { _id: 0 }, $unset: { password: "" } },
     { upsert: true },
   );
   return pruned;

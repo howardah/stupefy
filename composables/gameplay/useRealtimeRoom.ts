@@ -1,11 +1,10 @@
 import type { MaybeRefOrGetter } from "vue";
-import type { GameRoomSyncRequest, GameRoomSyncResponse, RealtimeRoomStatus } from "~/utils/types";
+import type { RealtimeRoomStatus } from "~/utils/types";
 
 interface UseRealtimeRoomOptions {
   enabled?: MaybeRefOrGetter<boolean>;
   fetchLatest: () => Promise<void>;
   pollIntervalMs?: number;
-  pushUpdate: (payload: GameRoomSyncRequest) => Promise<GameRoomSyncResponse>;
   room: MaybeRefOrGetter<string>;
 }
 
@@ -28,7 +27,6 @@ export function useRealtimeRoom(options: UseRealtimeRoomOptions) {
   const status = ref<RealtimeRoomStatus>("disabled");
   const errorMessage = ref<string | null>(null);
   const lastSyncedAt = ref<number | null>(null);
-  const transport = ref<"polling">("polling");
 
   const pollIntervalMs = options.pollIntervalMs ?? 3000;
   const retryDelayMs = ref(BASE_RETRY_DELAY_MS);
@@ -82,26 +80,6 @@ export function useRealtimeRoom(options: UseRealtimeRoomOptions) {
     try {
       await options.fetchLatest();
       markSynced();
-    } catch (error) {
-      errorMessage.value = asErrorMessage(error);
-      status.value = "error";
-      scheduleRetry();
-      throw error;
-    }
-  }
-
-  async function pushStateUpdate(payload: GameRoomSyncRequest) {
-    if (!enabled.value) {
-      return null;
-    }
-
-    status.value = "syncing";
-
-    try {
-      const response = await options.pushUpdate(payload);
-      transport.value = response.transport;
-      markSynced();
-      return response;
     } catch (error) {
       errorMessage.value = asErrorMessage(error);
       status.value = "error";
@@ -183,9 +161,7 @@ export function useRealtimeRoom(options: UseRealtimeRoomOptions) {
     errorMessage,
     lastSyncedAt,
     pullLatest,
-    pushStateUpdate,
     roomName,
     status,
-    transport,
   };
 }

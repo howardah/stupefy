@@ -32,6 +32,19 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
+function asStringMap(value: unknown): Record<string, string> | undefined {
+  if (!isObject(value)) return undefined;
+  return Object.fromEntries(
+    Object.entries(value).filter(
+      (entry): entry is [string, string] => typeof entry[1] === "string",
+    ),
+  );
+}
+
+function asWaitingRoomStatus(value: unknown): WaitingRoomState["status"] {
+  return value === "waiting" || value === "in-game" || value === "archived" ? value : undefined;
+}
+
 function asHouse(value: unknown): House {
   return value === "G" || value === "H" || value === "R" || value === "S" || value === ""
     ? value
@@ -281,6 +294,7 @@ export function parseGameState(value: unknown): GameState | null {
     sourceWaitingRoom:
       typeof value.sourceWaitingRoom === "string" ? value.sourceWaitingRoom : undefined,
     startedAt: typeof value.startedAt === "number" ? value.startedAt : undefined,
+    tokenHashes: asStringMap(value.tokenHashes),
     status: value.status === "active" || value.status === "archived" ? value.status : undefined,
     table: Array.isArray(value.table) ? value.table.map(asGameCard) : [],
     turn: typeof value.turn === "number" ? value.turn : 0,
@@ -332,6 +346,9 @@ export function parseWaitingRoomState(value: unknown): WaitingRoomState | null {
       ) as Record<string, boolean>)
     : {};
 
+  // Rooms from before player sessions existed cannot verify anyone, so they are closed.
+  const tokenHashes = asStringMap(value.tokenHashes);
+
   return {
     _id: typeof value._id === "number" ? value._id : undefined,
     active,
@@ -342,15 +359,12 @@ export function parseWaitingRoomState(value: unknown): WaitingRoomState | null {
     expiresAt: typeof value.expiresAt === "number" ? value.expiresAt : undefined,
     gameRoomKey: typeof value.gameRoomKey === "string" ? value.gameRoomKey : undefined,
     last_updated: typeof value.last_updated === "number" ? value.last_updated : undefined,
-    password:
-      value.password === false || typeof value.password === "string" ? value.password : false,
+    passwordHash: typeof value.passwordHash === "string" ? value.passwordHash : false,
     players: Array.isArray(value.players) ? value.players.map(parseWaitingPlayer) : [],
     ready,
     roomName: typeof value.roomName === "string" ? value.roomName : "",
     startedAt: typeof value.startedAt === "number" ? value.startedAt : undefined,
-    status:
-      value.status === "waiting" || value.status === "in-game" || value.status === "archived"
-        ? value.status
-        : undefined,
+    status: tokenHashes ? asWaitingRoomStatus(value.status) : "archived",
+    tokenHashes,
   };
 }

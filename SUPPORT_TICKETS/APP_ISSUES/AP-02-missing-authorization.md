@@ -35,11 +35,11 @@ Anyone with a room name can read its password or overwrite its game.
 
 ## Acceptance criteria
 
-- [ ] No response contains a password or an encoded version of one.
-- [ ] Requests without a valid token for that room are rejected.
-- [ ] A player cannot act as another by changing the URL.
-- [ ] No password appears in a URL.
+- [x] No response contains a password or an encoded version of one.
+- [x] Requests without a valid token for that room are rejected.
+- [x] A player cannot act as another by changing the URL.
+- [x] No password appears in a URL.
 
 ## Issue Status
 
-Open
+Closed

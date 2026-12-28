@@ -110,10 +110,6 @@ function handleWizardsDuelChoice(
       attacker: event.instigator ? getPlayerById(state, event.instigator.id) : null,
       source: "wizards_duel",
     });
-    applyAdvancedDeaths(state);
-    if (isDeathPhase(state)) {
-      return { handled: true };
-    }
     const instigator = event.instigator ? getPlayerById(state, event.instigator.id) : null;
     const loser =
       typeof event.target[0] === "number" ? getPlayerById(state, event.target[0]) : null;
@@ -128,6 +124,7 @@ function handleWizardsDuelChoice(
       );
     }
     state.turnCycle = cycleCleanse(state.turnCycle, state.players, state.turn);
+    applyAdvancedDeaths(state);
     return { handled: true };
   }
 
@@ -314,6 +311,32 @@ function handleFiendfyreChoice(state: BoardViewState, action: string): RuleResul
   return { handled: true };
 }
 
+function handleAttackChoice(
+  state: BoardViewState,
+  action: string,
+  actionIndex: number,
+  pushAlert: PushAlert,
+): RuleResult {
+  const attack = state.turnCycle.action;
+  if (!resolveProtectionChoice(state, action, actionIndex, pushAlert)) {
+    return { handled: false };
+  }
+
+  // Close the attack for this target before any death prompt, so it is answered exactly once.
+  if (attack === "stupefy") {
+    finishEventForPlayer(state, resolveStupefyResolution(state, action));
+  } else {
+    finishEventForPlayer(
+      state,
+      null,
+      attack === "garroting_gas" ? "The gas is cleared." : "The Dementors have passed.",
+    );
+  }
+
+  applyAdvancedDeaths(state);
+  return { handled: true };
+}
+
 function handleRulePopupChoice(
   state: BoardViewState,
   action: string,
@@ -345,39 +368,10 @@ function handleRulePopupChoice(
   }
 
   switch (state.turnCycle.action) {
-    case "stupefy": {
-      const resolved = resolveProtectionChoice(state, action, actionIndex, pushAlert);
-      if (!resolved) {
-        return { handled: action === "takeHit" };
-      }
-
-      applyAdvancedDeaths(state);
-      if (isDeathPhase(state)) {
-        return { handled: true };
-      }
-      finishEventForPlayer(state, resolveStupefyResolution(state, action));
-      return { handled: true };
-    }
+    case "stupefy":
     case "garroting_gas":
-    case "dementors": {
-      const resolved = resolveProtectionChoice(state, action, actionIndex, pushAlert);
-      if (!resolved) {
-        return { handled: action === "takeHit" };
-      }
-
-      applyAdvancedDeaths(state);
-      if (isDeathPhase(state)) {
-        return { handled: true };
-      }
-      finishEventForPlayer(
-        state,
-        null,
-        state.turnCycle.action === "garroting_gas"
-          ? "The gas is cleared."
-          : "The Dementors have passed.",
-      );
-      return { handled: true };
-    }
+    case "dementors":
+      return handleAttackChoice(state, action, actionIndex, pushAlert);
     case "wizards_duel":
       return handleWizardsDuelChoice(state, action, pushAlert);
     case "felix":

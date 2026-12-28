@@ -1,101 +1,57 @@
 import type { ComputedRef } from "vue";
-import type { BoardViewState } from "~/utils/types";
+import type { BoardViewState, CharacterCard, GameCard } from "~/utils/types";
+import type { GameplayCommand } from "~/utils/gameplay/commands/types";
 import { rotatePlayersForViewer } from "~/utils/gameplay/board-ui";
 import { getPopupState } from "~/utils/gameplay/events";
-import { getAvailableTargets, getCardTargets } from "~/utils/gameplay/targeting";
-import { useBoardAlerts } from "./board-controller/useBoardAlerts";
-import { useBoardInteractions } from "./board-controller/useBoardInteractions";
-import { useBoardPowerActions } from "./board-controller/useBoardPowerActions";
-import { useBoardSelections } from "./board-controller/useBoardSelections";
-import { useBoardStateSync } from "./board-controller/useBoardStateSync";
-import { useBoardTurnActions } from "./board-controller/useBoardTurnActions";
+import { getPowerActions } from "~/utils/gameplay/power-actions";
+import { getAvailableTargets } from "~/utils/gameplay/targeting";
+import { canPlayerEndTurn } from "~/utils/gameplay/turn-cycle";
 
-const POPUP_EMPTY = { canDismiss: true, message: "", options: [] };
+type SendCommand = (command: GameplayCommand) => Promise<void>;
 
-export function useBoardController(sourceBoardState: ComputedRef<BoardViewState | null>) {
-  const { alerts, clearAlerts, pushAlert, removeAlert } = useBoardAlerts();
-  const { boardState, mutationNonce, resetBoard, withBoardState } = useBoardStateSync(
-    sourceBoardState,
-    pushAlert,
-    clearAlerts,
-  );
-
+/** Turns the shared board into what this player can do, and their clicks into commands. */
+export function useBoardController(
+  boardState: ComputedRef<BoardViewState | null>,
+  send: SendCommand,
+) {
   const orderedPlayers = computed(() =>
     boardState.value
       ? rotatePlayersForViewer(boardState.value.players, boardState.value.playerId)
       : [],
   );
-  const currentActions = computed(() =>
-    boardState.value
-      ? getPopupState(boardState.value.events, boardState.value.playerId)
-      : POPUP_EMPTY,
+  const actions = computed(() =>
+    getPopupState(boardState.value?.events, boardState.value?.playerId ?? 0),
   );
   const availableTargets = computed(() =>
     boardState.value ? getAvailableTargets(boardState.value) : [],
   );
-  const actionTargets = computed(() =>
-    boardState.value
-      ? getCardTargets(boardState.value.turnCycle.action, boardState.value.turnCycle)
-      : [],
-  );
-  const isMyTurn = computed(() =>
-    Boolean(boardState.value && boardState.value.turn === boardState.value.playerId),
-  );
   const canEndTurn = computed(() =>
-    Boolean(
-      boardState.value &&
-      boardState.value.turn === boardState.value.playerId &&
-      (boardState.value.turnCycle.phase === "initial" ||
-        boardState.value.turnCycle.phase === "stuck-in-azkaban"),
-    ),
+    Boolean(boardState.value && canPlayerEndTurn(boardState.value)),
   );
-  const choosingCharacter = computed(() => {
-    const currentPlayer = orderedPlayers.value[0];
-    return Boolean(currentPlayer && Array.isArray(currentPlayer.character));
-  });
+  const powerActions = computed(() => (boardState.value ? getPowerActions(boardState.value) : []));
 
-  const selections = useBoardSelections(pushAlert);
-  const { powerActions } = useBoardPowerActions(boardState);
-  const interactions = useBoardInteractions({
-    actionTargets,
-    orderedPlayers,
-    pushAlert,
-    selections,
-    withBoardState,
-  });
-  const turnActions = useBoardTurnActions({
-    boardState,
-    canEndTurn,
-    pushAlert,
-    selections,
-    withBoardState,
-  });
+  function handleHandClick(playerId: number, card: GameCard, cardIndex: number) {
+    const isOwnHand = playerId === boardState.value?.playerId;
+    return send({ type: "hand", playerId, ...(isOwnHand ? { cardId: card.id } : { cardIndex }) });
+  }
 
   return {
-    actionTargets,
-    actions: currentActions,
-    alerts,
+    actions,
     availableTargets,
-    boardState,
     canEndTurn,
-    chooseAction: turnActions.chooseAction,
-    chooseCharacter: turnActions.chooseCharacter,
-    choosingCharacter,
-    clearResolutionAction: turnActions.clearResolutionAction,
-    endTurn: turnActions.endTurn,
-    handleApparate: interactions.handleApparate,
-    handleCharacterClick: interactions.handleCharacterClick,
-    handleDeckClick: interactions.handleDeckClick,
-    handleHandClick: interactions.handleHandClick,
-    handleTableClick: interactions.handleTableClick,
-    handleTableauClick: interactions.handleTableauClick,
-    isMyTurn,
-    mutationNonce,
+    chooseAction: (action: string, index: number) => send({ type: "popup", action, index }),
+    chooseCharacter: ({ fileName }: CharacterCard) => send({ type: "choose-character", fileName }),
+    clearResolutionAction: () => send({ type: "dismiss" }),
+    endTurn: () => send({ type: "end-turn" }),
+    handleApparate: (index: number) => send({ type: "apparate", index }),
+    handleCharacterClick: (playerId: number) => send({ type: "character", playerId }),
+    handleDeckClick: (pile: "draw" | "discard") => send({ type: "deck", pile }),
+    handleHandClick,
+    handleTableClick: (card: GameCard) => send({ type: "table", cardId: card.id ?? null }),
+    handleTableauClick: (playerId: number, card: GameCard) =>
+      send({ type: "tableau", cardId: card.id ?? null, playerId }),
     orderedPlayers,
     powerActions,
-    removeAlert,
-    resetBoard,
-    toggleCards: interactions.toggleCards,
-    usePowerAction: turnActions.usePowerAction,
+    usePowerAction: (power: string) => send({ type: "power", power }),
   };
 }

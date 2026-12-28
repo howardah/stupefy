@@ -21,7 +21,7 @@ const emit = defineEmits<{
   click: [];
 }>();
 
-const isEmpty = computed(() => !props.card.fileName);
+const isEmpty = computed(() => !props.card.fileName && !props.card.concealed);
 
 const cardClasses = computed(() => [
   "group relative h-36 w-24 overflow-hidden rounded-[0.5rem] border text-left transition md:h-40 md:w-28",

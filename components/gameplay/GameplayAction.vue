@@ -15,7 +15,7 @@ const emit = defineEmits<{
 <template>
   <div class="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3 pb-3 sm:px-4 sm:pb-4">
     <div
-      v-if="actions.canDismiss === false"
+      v-if="actions.isBystander"
       class="pointer-events-auto fixed inset-0 bg-[rgba(30,16,8,0.18)] backdrop-blur-[1.5px]"
       aria-hidden="true"
     />
@@ -47,10 +47,10 @@ const emit = defineEmits<{
         <div class="space-y-3">
           <p class="text-sm text-[rgba(33,22,15,0.7)]">
             {{
-              actions.canDismiss === false
+              actions.isBystander
                 ? "Waiting for another player to respond."
                 : running
-                  ? "Choose what happens next."
+                  ? actions.hint || "Continue when you are ready."
                   : "The game is paused, so you can review this action but not change it."
             }}
           </p>

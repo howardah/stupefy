@@ -26,9 +26,9 @@ Targets of these powers cannot take the hit or block, so the game freezes.
 
 ## Acceptance criteria
 
-- [ ] Tests cover taking a hit and blocking for all three actions.
-- [ ] The turn returns to `initial` afterwards.
+- [x] Tests cover taking a hit and blocking for all three actions.
+- [x] The turn returns to `initial` afterwards.
 
 ## Issue Status
 
-Open
+Closed

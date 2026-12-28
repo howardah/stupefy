@@ -5,6 +5,7 @@ import {
   normalizeGameRoom,
   playersForGame,
   prunePresence,
+  toPublicRoom,
 } from "./lifecycle";
 
 describe("waiting-room lifecycle helpers", () => {
@@ -16,7 +17,7 @@ describe("waiting-room lifecycle helpers", () => {
       active: { fresh: "fresh", stale: "stale" },
       activeUpdatedAt: { fresh: 19_000, stale: 1_000 },
       chat: [],
-      password: false,
+      passwordHash: false,
       players: [{ id: 11, name: "Ada" }],
       roomName: "Table",
     });
@@ -30,7 +31,7 @@ describe("waiting-room lifecycle helpers", () => {
   test("ensureReadyMap and areAllPlayersReady align with the player list", () => {
     const room = {
       chat: [],
-      password: false as const,
+      passwordHash: false as const,
       players: [
         { id: 11, name: "Ada" },
         { id: 22, name: "Bea" },
@@ -47,7 +48,7 @@ describe("waiting-room lifecycle helpers", () => {
   test("playersForGame and normalizeGameRoom prepare runtime-safe state", () => {
     const players = playersForGame({
       chat: [],
-      password: false as const,
+      passwordHash: false as const,
       players: [{ id: 11, name: "Ada" }],
       roomName: "Table",
     });
@@ -82,5 +83,19 @@ describe("waiting-room lifecycle helpers", () => {
         turnOrder: [11],
       })?.status,
     ).toBe("active");
+  });
+
+  test("toPublicRoom leaves out the password hash, session ids and player tokens", () => {
+    const room = toPublicRoom({
+      active: { "session-a": 11, "session-b": 11 },
+      chat: [],
+      passwordHash: "scrypt$SECRET",
+      players: [{ id: 11, name: "Ada" }],
+      roomName: "Table",
+      tokenHashes: { "11": "SECRET" },
+    });
+
+    expect(room).toMatchObject({ activePlayerIds: [11], hasPassword: true });
+    expect(JSON.stringify(room)).not.toMatch(/SECRET|session-/);
   });
 });

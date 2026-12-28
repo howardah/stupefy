@@ -129,7 +129,7 @@ When touching a file above the limit, prefer extracting helpers instead of addin
 - `utils/gameplay/core.ts`: small focused helpers with clear naming and no framework coupling.
 - `utils/room-lifecycle.ts`: pure lifecycle normalization with explicit defaults.
 - `composables/useDatabaseApi.ts`: one thin API wrapper that centralizes request behavior.
-- `server/routes/database/wait/create.get.ts`: thin route handler with explicit error mapping.
+- `server/routes/database/wait/create.post.ts`: thin route handler with explicit error mapping.
 - `pages/room/create.vue`: page-level orchestration separated from reusable form UI.
 - `components/gameplay/GameplayBoard.vue`: prop/event-based composition without embedding rule logic.
 - `docs/gameplay-module-inventory.md`: concise documentation that explains module ownership and intent.

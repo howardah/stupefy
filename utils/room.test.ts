@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { normalizeRoomKey, normalizeRoomName, roomPasswordKey } from "./room";
+import { normalizeRoomKey, normalizeRoomName } from "./room";
 
 describe("room naming helpers", () => {
   test("normalizeRoomName trims outer whitespace", () => {
@@ -8,9 +8,5 @@ describe("room naming helpers", () => {
 
   test("normalizeRoomKey camel-cases the normalized room name", () => {
     expect(normalizeRoomKey("  Great Hall Showdown  ")).toBe("greatHallShowdown");
-  });
-
-  test("roomPasswordKey replaces the first space after trimming", () => {
-    expect(roomPasswordKey("  Great Hall  ")).toBe("Great_Hall");
   });
 });
