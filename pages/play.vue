@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import type { GameCard } from "~/utils/types";
+import { useBoardAlerts } from "~/composables/gameplay/useBoardAlerts";
 import { useBoardController } from "~/composables/gameplay/useBoardController";
+import { useGameLog } from "~/composables/gameplay/useGameLog";
 import { usePlayRoomSync } from "~/composables/gameplay/usePlayRoomSync";
-import { usePlayStatusItems } from "~/composables/gameplay/usePlayStatusItems";
+import { useRematch } from "~/composables/gameplay/useRematch";
 import { useRoomState } from "~/composables/gameplay/useRoomState";
-import { useTurnCycle } from "~/composables/gameplay/useTurnCycle";
-import { normalizeRoomKey } from "~/utils/room";
+import { requestErrorMessage } from "~/utils/request-error";
 
 definePageMeta({
   middleware: "play-query",
@@ -13,43 +13,43 @@ definePageMeta({
 
 const route = useRoute();
 const api = useDatabaseApi();
-const toast = useToast();
 
 const roomName = computed(() => String(route.query.room || ""));
-const playerId = computed(() => Number(route.query.id || 0));
-const normalizedRoomKey = computed(() => normalizeRoomKey(roomName.value));
-
+useHead({ title: () => roomName.value || "Game" });
 const playQuery = computed(() => ({
-  id: playerId.value,
-  key: route.query.key ? String(route.query.key) : undefined,
+  id: Number(route.query.id || 0),
   room: roomName.value,
 }));
 
 const {
   data: roomState,
   error,
-  status,
+  status: loadStatus,
 } = await useAsyncData(
-  () => `game-room-state:${normalizedRoomKey.value}`,
-  () => api.getGameRoom({ room: normalizedRoomKey.value }),
-  {
-    watch: [normalizedRoomKey],
-  },
+  () => `game-room-state:${playQuery.value.room}:${playQuery.value.id}`,
+  () => api.getGame({ playerId: playQuery.value.id, room: playQuery.value.room }),
+);
+const loadError = computed(() =>
+  requestErrorMessage(error.value, "The game could not be loaded. Try again."),
 );
 
-const { boardState: sourceBoardState, currentRoom } = useRoomState({
+const { announce, pushAlert } = useBoardAlerts();
+const { logEntries } = useGameLog(roomState, announce);
+const { isReopening, playAgain } = useRematch({ api, playQuery, pushAlert });
+const { boardState, isDebugMode, toggleCards } = useRoomState({ playQuery, roomState });
+const { realtimeRoom, reloadRoom, sendCommand } = usePlayRoomSync({
+  api,
   playQuery,
+  pushAlert,
   roomState,
 });
 const {
+  absentPlayers,
   actions,
-  alerts,
   availableTargets,
-  boardState,
   canEndTurn,
   chooseAction,
   chooseCharacter,
-  clearResolutionAction,
   endTurn,
   handleApparate,
   handleCharacterClick,
@@ -57,52 +57,30 @@ const {
   handleHandClick,
   handleTableClick,
   handleTableauClick,
+  nextTurn,
   orderedPlayers,
   powerActions,
-  removeAlert,
-  resetBoard,
-  toggleCards,
+  skipAbsent,
+  status,
   usePowerAction,
-  mutationNonce,
-} = useBoardController(sourceBoardState);
-const { currentPlayer, nextTurn } = useTurnCycle(computed(() => boardState.value));
-const { realtimeRoom, reloadRoom } = usePlayRoomSync({
-  api,
-  boardState,
-  currentRoom,
-  mutationNonce,
-  normalizedRoomKey,
-  playerId,
-  playQuery,
-  roomState,
-  toast,
-});
-const { statusItems } = usePlayStatusItems({
-  availableTargets,
-  boardState,
-  lastSyncedAt: realtimeRoom.lastSyncedAt,
-  playerId,
-});
+} = useBoardController(boardState, sendCommand);
 const realtimeStatus = computed(() => realtimeRoom.status.value);
 const realtimeErrorMessage = computed(() => realtimeRoom.errorMessage.value);
-
-function onTableClick(card: GameCard) {
-  handleTableClick(card);
-}
 </script>
 
 <template>
-  <div class="stu-shell !max-w-[1400px]">
-    <div
-      class="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-[rgba(82,57,29,0.12)] pb-5"
-    >
-      <div class="min-w-0">
-        <div class="text-xs uppercase tracking-[0.22em] text-[rgba(33,22,15,0.55)]">Stupefy</div>
-        <h1 class="text-3xl font-semibold sm:text-4xl">{{ roomName }}</h1>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2">
-        <UBadge color="secondary" variant="subtle">Connection: {{ realtimeStatus }}</UBadge>
+  <main class="stu-table">
+    <header class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-2 sm:px-4">
+      <h1 class="min-w-0 break-words text-xl font-semibold">{{ roomName }}</h1>
+      <div class="flex flex-wrap items-center gap-1">
+        <UButton
+          v-if="isDebugMode && boardState"
+          color="neutral"
+          variant="ghost"
+          :icon="boardState.showCards ? 'i-lucide-eye-off' : 'i-lucide-eye'"
+          :label="boardState.showCards ? 'Hide hands' : 'Show hands'"
+          @click="toggleCards"
+        />
         <UButton
           color="neutral"
           variant="ghost"
@@ -113,83 +91,86 @@ function onTableClick(card: GameCard) {
         <UButton
           to="/"
           color="neutral"
-          variant="soft"
+          variant="ghost"
           icon="i-lucide-arrow-left"
           label="Leave table"
         />
       </div>
-    </div>
+    </header>
 
-    <div
-      v-if="status === 'pending'"
-      class="rounded-[2rem] bg-white/60 p-8 text-lg shadow-[0_24px_80px_rgba(62,39,15,0.08)]"
-    >
-      Loading game...
-    </div>
+    <p v-if="loadStatus === 'pending'" class="p-4 text-lg">Loading game...</p>
 
     <UAlert
       v-else-if="error"
+      class="m-4 w-auto"
       color="error"
-      variant="subtle"
+      variant="outline"
       title="Unable to load this game room"
-      :description="error.message"
+      :description="loadError"
     />
 
     <UAlert
-      v-else-if="!currentRoom || !boardState"
+      v-else-if="!boardState"
+      class="m-4 w-auto"
       color="warning"
-      variant="subtle"
+      variant="outline"
       title="Room not found"
       description="The requested room could not be loaded."
     />
 
-    <div v-else class="space-y-6">
+    <GameplayBoard
+      v-else
+      :absent-players="absentPlayers"
+      :actions="actions"
+      :board-state="boardState"
+      :can-end-turn="canEndTurn"
+      :log-entries="logEntries"
+      :next-turn="nextTurn"
+      :ordered-players="orderedPlayers"
+      :power-actions="powerActions"
+      :status="status"
+      :targets="availableTargets"
+      @choose-action="chooseAction"
+      @choose-character="chooseCharacter"
+      @click-apparate="handleApparate"
+      @click-character="handleCharacterClick"
+      @click-deck-pile="handleDeckClick"
+      @click-hand="handleHandClick"
+      @click-table="handleTableClick"
+      @click-tableau="handleTableauClick"
+      @end-turn="endTurn"
+      @reset-board="reloadRoom"
+      @skip-absent="skipAbsent"
+      @use-power-action="usePowerAction"
+    >
       <UAlert
         v-if="
           realtimeErrorMessage && (realtimeStatus === 'error' || realtimeStatus === 'reconnecting')
         "
         color="warning"
-        variant="subtle"
-        title="Connection needs attention"
-        :description="realtimeErrorMessage"
+        variant="outline"
+        icon="i-lucide-wifi-off"
+        title="Connection lost"
+        description="Trying to reconnect. The board may be out of date until then."
       />
 
-      <div class="flex flex-wrap gap-x-5 gap-y-2 text-sm text-[rgba(33,22,15,0.72)]">
-        <span
-          v-for="item in statusItems"
-          :key="item"
-          class="border-b border-[rgba(82,57,29,0.12)] pb-1"
-        >
-          {{ item }}
-        </span>
-      </div>
-
-      <GameplayBoard
-        :actions="actions"
-        :alerts="alerts"
-        :board-state="boardState"
-        :can-end-turn="canEndTurn"
-        :current-player="currentPlayer"
-        :next-turn="nextTurn"
-        :ordered-players="orderedPlayers"
-        :power-actions="powerActions"
-        :room-name="playQuery.room"
-        :targets="availableTargets"
-        @choose-action="chooseAction"
-        @choose-character="chooseCharacter"
-        @clear-action="clearResolutionAction"
-        @click-apparate="handleApparate"
-        @click-character="handleCharacterClick"
-        @click-deck-pile="handleDeckClick"
-        @click-hand="handleHandClick"
-        @click-table="onTableClick"
-        @click-tableau="handleTableauClick"
-        @close-alert="removeAlert"
-        @end-turn="endTurn"
-        @reset-board="resetBoard"
-        @toggle-cards="toggleCards"
-        @use-power-action="usePowerAction"
+      <UAlert
+        v-if="isDebugMode"
+        color="warning"
+        variant="outline"
+        title="Debug mode is on"
+        description="Every player can see all hands, roles and the deck."
       />
-    </div>
-  </div>
+
+      <GameplayOutcome
+        v-if="boardState.outcome"
+        :dead-players="boardState.deadPlayers"
+        :is-reopening="isReopening"
+        :outcome="boardState.outcome"
+        :player-id="playQuery.id"
+        :players="orderedPlayers"
+        @play-again="playAgain"
+      />
+    </GameplayBoard>
+  </main>
 </template>

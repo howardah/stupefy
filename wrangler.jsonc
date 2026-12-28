@@ -1,0 +1,20 @@
+// Cloudflare Workers with D1. See "Deploy to Cloudflare" in README.md.
+// Nitro adds the script and static files when it builds, so neither is listed here.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "stupefy",
+  "compatibility_date": "2026-03-12",
+  "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "stupefy",
+      // Add the id that `bunx wrangler d1 create stupefy` prints. It is not a secret.
+      // "database_id": "",
+      "migrations_dir": "migrations",
+    },
+  ],
+  // Deletes expired rooms every hour. Workers cannot keep a timer running.
+  "triggers": { "crons": ["0 * * * *"] },
+  "observability": { "enabled": true },
+}

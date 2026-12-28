@@ -1,6 +1,14 @@
-import type { BoardViewState, GameCard, GameplayTarget, PlayerState } from "../types";
-import { getPrimaryCharacter } from "./core";
-import { ignoresOpposingTableau } from "./powers";
+import type { GameCard, GameplayTarget, PlayerState } from "../types";
+import { isAlive } from "./core";
+import { hasPower, ignoresOpposingTableau } from "./powers";
+
+export interface TargetContext {
+  deadPlayers: number[];
+  /** Players in seating order, starting with the viewer. */
+  orderedPlayers: PlayerState[];
+  targets: GameplayTarget[];
+  viewerId: number;
+}
 
 export const EMPTY_CARD: GameCard = {
   fileName: "",
@@ -20,15 +28,12 @@ export function rotatePlayersForViewer(players: PlayerState[], viewerId: number)
 }
 
 export function checkPlayerDistance(
-  orderedPlayers: PlayerState[],
-  viewerId: number,
+  context: Omit<TargetContext, "targets">,
   targetPlayerId: number,
   rangeOverride?: number,
 ): boolean {
-  const alivePlayers = orderedPlayers.filter((player) => {
-    const character = getPrimaryCharacter(player);
-    return Boolean(character && character.health > 0);
-  });
+  const { deadPlayers, orderedPlayers, viewerId } = context;
+  const alivePlayers = orderedPlayers.filter((player) => isAlive(player, deadPlayers));
   const activePlayer = alivePlayers.find((player) => player.id === viewerId);
   const thisIndex = alivePlayers.findIndex((player) => player.id === targetPlayerId);
 
@@ -51,7 +56,7 @@ export function checkPlayerDistance(
     }
   }
 
-  if (getPrimaryCharacter(activePlayer)?.fileName === "remus_lupin") {
+  if (hasPower(activePlayer, "remus_lupin")) {
     range += 1;
   }
 
@@ -68,13 +73,10 @@ export function checkPlayerDistance(
   return thisIndex <= range || alivePlayers.length - thisIndex <= range;
 }
 
-export function isHandTargetClickable(
-  player: PlayerState,
-  viewerId: number,
-  targets: GameplayTarget[],
-  orderedPlayers: PlayerState[],
-): boolean {
-  if (targets.includes("range") && !checkPlayerDistance(orderedPlayers, viewerId, player.id, 1)) {
+export function isHandTargetClickable(player: PlayerState, context: TargetContext): boolean {
+  const { targets, viewerId } = context;
+
+  if (targets.includes("range") && !checkPlayerDistance(context, player.id, 1)) {
     return false;
   }
 
@@ -86,14 +88,17 @@ export function isHandTargetClickable(
 
 export function isTableauTargetClickable(
   player: PlayerState,
-  viewerId: number,
-  targets: GameplayTarget[],
-  orderedPlayers: PlayerState[],
   card: GameCard,
+  context: TargetContext,
 ): boolean {
+  const { targets, viewerId } = context;
+
+  // Cards placed in front of a dead player would leave a prompt that nobody can answer.
+  if (!isAlive(player, context.deadPlayers)) return false;
+
   if (card.fileName === "azkaban") return false;
 
-  if (targets.includes("range") && !checkPlayerDistance(orderedPlayers, viewerId, player.id, 1)) {
+  if (targets.includes("range") && !checkPlayerDistance(context, player.id, 1)) {
     return false;
   }
 
@@ -110,23 +115,18 @@ export function isTableauTargetClickable(
   return false;
 }
 
-export function isCharacterTargetClickable(
-  player: PlayerState,
-  viewerId: number,
-  targets: GameplayTarget[],
-  orderedPlayers: PlayerState[],
-): boolean {
-  const character = getPrimaryCharacter(player);
+export function isCharacterTargetClickable(player: PlayerState, context: TargetContext): boolean {
+  const { targets, viewerId } = context;
 
-  if (!character || character.health === 0) {
+  if (!isAlive(player, context.deadPlayers)) {
+    return player.id !== viewerId && targets.includes("dead-characters");
+  }
+
+  if (targets.includes("range") && !checkPlayerDistance(context, player.id, 1)) {
     return false;
   }
 
-  if (targets.includes("range") && !checkPlayerDistance(orderedPlayers, viewerId, player.id, 1)) {
-    return false;
-  }
-
-  if (targets.includes("wand-range") && !checkPlayerDistance(orderedPlayers, viewerId, player.id)) {
+  if (targets.includes("wand-range") && !checkPlayerDistance(context, player.id)) {
     return false;
   }
 
@@ -159,9 +159,4 @@ export function canApparateBetween(
   if (index === 0 || index === players.length - 1) return false;
 
   return true;
-}
-
-export function currentRoleCardClass(state: BoardViewState): string {
-  const currentPlayer = state.players.find((player) => player.id === state.playerId);
-  return currentPlayer?.role?.replace(" ", "_") || "";
 }

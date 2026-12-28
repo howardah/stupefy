@@ -1,14 +1,28 @@
 import type { BoardViewState, PlayerState } from "../../types";
 import { getPrimaryCharacter } from "../core";
 import { createResolutionEvent } from "../events";
-import { hasPower, isMasterOfDeath } from "../powers";
+import { hasHallowsProtection, hasHollyProtection, hasPower } from "../powers";
 import { drawCardsForPlayer } from "./shared";
+
+interface DamageContext {
+  attacker?: PlayerState | null;
+  source?: string;
+}
+
+/** The cards that keep a player from losing their last life point to this hit, if any. */
+function lastLifeShield(state: BoardViewState, target: PlayerState, context: DamageContext) {
+  if (hasHallowsProtection(state, target)) return "the Deathly Hallows";
+  if (context.source === "stupefy" && hasHollyProtection(state, target, context.attacker)) {
+    return "the Holly Wand";
+  }
+  return null;
+}
 
 function applyDamage(
   state: BoardViewState,
   target: PlayerState,
   amount: number,
-  context: { attacker?: PlayerState | null; source?: string } = {},
+  context: DamageContext = {},
 ) {
   const character = getPrimaryCharacter(target);
 
@@ -16,18 +30,19 @@ function applyDamage(
     return false;
   }
 
-  if (character.health === 1 && amount >= 1 && isMasterOfDeath(target)) {
+  const shield = lastLifeShield(state, target, context);
+  if (character.health <= amount && shield) {
     state.events.push(
       createResolutionEvent(
-        "The Deathly Hallows protected your last life point.",
+        `${shield} protected your last life point.`,
         [target.id],
-        `${getPrimaryCharacter(target)?.shortName || target.name} was protected by the Deathly Hallows.`,
+        `${character.shortName || target.name} was protected by ${shield}.`,
       ),
     );
     return false;
   }
 
-  character.health -= amount;
+  character.health = Math.max(0, character.health - amount);
 
   if (hasPower(target, "arthur_weasley")) {
     const [drawnCard] = drawCardsForPlayer(state, target, 1);
@@ -43,9 +58,9 @@ function applyDamage(
   }
 
   if (
-    context.source === "stupefy" &&
     hasPower(target, "draco_malfoy") &&
     context.attacker &&
+    context.attacker.id !== target.id &&
     context.attacker.hand.length > 0
   ) {
     const stolenCard = context.attacker.hand.shift();

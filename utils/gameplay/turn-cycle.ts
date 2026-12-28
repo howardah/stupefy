@@ -10,9 +10,7 @@ import { cloneDeck, getPrimaryCharacter, playerIndex, cardsIncludeName } from ".
 import { handLimitForPlayer, hasPower } from "./powers";
 
 export function hasUnlimitedShots(player: PlayerState): boolean {
-  const character = getPrimaryCharacter(player);
-
-  return cardsIncludeName(player.tableau, "elder_wand") || character?.fileName === "sirius_black";
+  return cardsIncludeName(player.tableau, "elder_wand") || hasPower(player, "sirius_black");
 }
 
 export function createBaseTurnCycle(players: PlayerState[], activeTurn: number): TurnCycle {
@@ -53,7 +51,7 @@ export function createAzkabanEvent(player: PlayerState, turn: number): GameEvent
 }
 
 export function setupTurnCycleForTurn(
-  players: PlayerState[],
+  { deck, players }: Pick<BoardViewState, "deck" | "players">,
   turn: number,
 ): { events?: GameEvent[]; turnCycle: TurnCycle } {
   const turnCycle = createBaseTurnCycle(players, turn);
@@ -138,7 +136,7 @@ export function setupTurnCycleForTurn(
     }
   }
 
-  if (currentPlayer?.power.includes("ron_weasley") && players.length > 0) {
+  if (currentPlayer?.power.includes("ron_weasley") && deck.discards.length > 0) {
     turnCycle.action = "ron_weasley";
     turnCycle.phase = "start-turn";
 
@@ -193,20 +191,28 @@ export function incrementTurn(
   turnOrder: number[],
   deadPlayers: number[],
 ): number {
-  let turnIndex = turnOrder.indexOf(currentTurn);
+  const turnIndex = turnOrder.indexOf(currentTurn);
   if (turnIndex === -1) {
     return turnOrder[0] ?? currentTurn;
   }
 
-  turnIndex += 1;
-  if (turnIndex >= turnOrder.length) turnIndex = 0;
-
-  while (deadPlayers.includes(turnOrder[turnIndex] ?? -1)) {
-    turnIndex += 1;
-    if (turnIndex >= turnOrder.length) turnIndex = 0;
+  for (let step = 1; step <= turnOrder.length; step += 1) {
+    const candidate = turnOrder[(turnIndex + step) % turnOrder.length]!;
+    if (!deadPlayers.includes(candidate)) return candidate;
   }
 
-  return turnOrder[turnIndex] ?? currentTurn;
+  // Everyone is dead, so there is nobody to pass the turn to.
+  return currentTurn;
+}
+
+export function canPlayerEndTurn(
+  state: Pick<BoardViewState, "deadPlayers" | "playerId" | "turn" | "turnCycle">,
+): boolean {
+  return (
+    state.turn === state.playerId &&
+    !state.deadPlayers.includes(state.playerId) &&
+    (state.turnCycle.phase === "initial" || state.turnCycle.phase === "stuck-in-azkaban")
+  );
 }
 
 export function clearTable(

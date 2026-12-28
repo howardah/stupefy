@@ -1,7 +1,9 @@
 import type {
+  CharacterCard,
   CardPower,
   DeckState,
   GameEventBystanderKey,
+  GameEventPopupKey,
   GameCard,
   GameEvent,
   GameState,
@@ -27,9 +29,23 @@ import {
   TURN_CYCLE_PHASES,
   TURN_CYCLE_USED_ENTRIES,
 } from "./types";
+import { asGameLog, asGameOutcome, asGameRoomStatus, asTimestamps } from "./progress-parsers";
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
+}
+
+function asStringMap(value: unknown): Record<string, string> | undefined {
+  if (!isObject(value)) return undefined;
+  return Object.fromEntries(
+    Object.entries(value).filter(
+      (entry): entry is [string, string] => typeof entry[1] === "string",
+    ),
+  );
+}
+
+function asWaitingRoomStatus(value: unknown): WaitingRoomState["status"] {
+  return value === "waiting" || value === "in-game" || value === "archived" ? value : undefined;
 }
 
 function asHouse(value: unknown): House {
@@ -69,8 +85,8 @@ function isTurnCyclePlayerKey(key: string): key is TurnCyclePlayerKey {
   return /^id\d+$/.test(key);
 }
 
-function isGameEventBystanderKey(key: string): key is GameEventBystanderKey {
-  return /^bystanders-\d+$/.test(key);
+function isPlayerPopupKey(key: string): key is GameEventBystanderKey | GameEventPopupKey {
+  return /^(bystanders|popup)-\d+$/.test(key);
 }
 
 function isCharacterPowerName(value: unknown): value is PlayerState["power"][number] {
@@ -126,32 +142,24 @@ function asGameCard(value: unknown): GameCard {
   };
 }
 
-function asPlayerCharacter(value: unknown): PlayerCharacterState {
-  if (Array.isArray(value)) {
-    return value.map((entry) => ({
-      fileName: typeof entry?.fileName === "string" ? entry.fileName : "",
-      health: typeof entry?.health === "number" ? entry.health : 0,
-      house: asHouse(entry?.house),
-      maxHealth: typeof entry?.maxHealth === "number" ? entry.maxHealth : 0,
-      name: typeof entry?.name === "string" ? entry.name : "",
-      power: asCardPower(entry?.power),
-      shortName: typeof entry?.shortName === "string" ? entry.shortName : "",
-    }));
-  }
-
-  if (!isObject(value)) {
-    return [];
-  }
+function asCharacterCard(value: unknown): CharacterCard {
+  const card = isObject(value) ? value : {};
 
   return {
-    fileName: typeof value.fileName === "string" ? value.fileName : "",
-    health: typeof value.health === "number" ? value.health : 0,
-    house: asHouse(value.house),
-    maxHealth: typeof value.maxHealth === "number" ? value.maxHealth : 0,
-    name: typeof value.name === "string" ? value.name : "",
-    power: asCardPower(value.power),
-    shortName: typeof value.shortName === "string" ? value.shortName : "",
+    fileName: typeof card.fileName === "string" ? card.fileName : "",
+    health: typeof card.health === "number" ? card.health : 0,
+    house: asHouse(card.house),
+    maxHealth: typeof card.maxHealth === "number" ? card.maxHealth : 0,
+    name: typeof card.name === "string" ? card.name : "",
+    power: asCardPower(card.power),
+    shortName: typeof card.shortName === "string" ? card.shortName : "",
+    ...(card.wasSpared === true && { wasSpared: true }),
   };
+}
+
+function asPlayerCharacter(value: unknown): PlayerCharacterState {
+  if (Array.isArray(value)) return value.map(asCharacterCard);
+  return isObject(value) ? asCharacterCard(value) : [];
 }
 
 function asPlayerState(value: unknown): PlayerState {
@@ -196,7 +204,9 @@ function asTurnCycle(value: unknown): TurnCycle {
     action: asTurnActionName(value.action),
     cards: Array.isArray(value.cards) ? value.cards.map(asGameCard) : [],
     draw: typeof value.draw === "number" ? value.draw : 0,
-    felix: Array.isArray(value.felix) ? value.felix.map(asPlayerState) : [],
+    felix: Array.isArray(value.felix)
+      ? value.felix.filter((entry): entry is number => typeof entry === "number")
+      : [],
     hotseat: typeof value.hotseat === "number" ? value.hotseat : -1,
     phase: asTurnCyclePhase(value.phase),
     shots: typeof value.shots === "number" ? value.shots : 0,
@@ -216,6 +226,7 @@ function asTurnCycle(value: unknown): TurnCycle {
     }
 
     turnCycle[key] = {
+      ...(entry.action === "molly_protego" && { action: entry.action }),
       cards: Array.isArray(entry.cards) ? entry.cards.map(asGameCard) : [],
       choice: typeof entry.choice === "string" ? entry.choice : undefined,
     } satisfies TurnCyclePlayerState;
@@ -227,7 +238,6 @@ function asTurnCycle(value: unknown): TurnCycle {
 function asPopupState(value: unknown): PopupState | undefined {
   if (!isObject(value)) return undefined;
   return {
-    canDismiss: typeof value.canDismiss === "boolean" ? value.canDismiss : undefined,
     message: typeof value.message === "string" ? value.message : "",
     options: Array.isArray(value.options) ? value.options.map(asPopupOption) : [],
     popupType: asPopupType(value.popupType),
@@ -237,12 +247,12 @@ function asPopupState(value: unknown): PopupState | undefined {
 function asGameEvent(value: unknown): GameEvent {
   if (!isObject(value)) return { target: [] };
 
-  const bystanderPopups = Object.fromEntries(
+  const playerPopups = Object.fromEntries(
     Object.entries(value)
-      .filter(([key]) => isGameEventBystanderKey(key))
+      .filter(([key]) => isPlayerPopupKey(key))
       .map(([key, entry]) => [key, asPopupState(entry)])
       .filter(([, entry]) => entry),
-  ) as Partial<Record<GameEventBystanderKey, PopupState>>;
+  ) as Partial<Record<GameEventBystanderKey | GameEventPopupKey, PopupState>>;
 
   return {
     bystanders: asPopupState(value.bystanders),
@@ -252,7 +262,7 @@ function asGameEvent(value: unknown): GameEvent {
     popup: asPopupState(value.popup),
     table: Array.isArray(value.table) ? value.table.map(asGameCard) : undefined,
     target: Array.isArray(value.target) ? [...value.target] : [],
-    ...bystanderPopups,
+    ...playerPopups,
   };
 }
 
@@ -277,11 +287,15 @@ export function parseGameState(value: unknown): GameState | null {
     deck: parseDeckState(value.deck),
     events: Array.isArray(value.events) ? value.events.map(asGameEvent) : [],
     expiresAt: typeof value.expiresAt === "number" ? value.expiresAt : undefined,
+    lastSeen: asTimestamps(value.lastSeen),
+    log: asGameLog(value.log),
+    outcome: asGameOutcome(value.outcome),
     players: Array.isArray(value.players) ? value.players.map(asPlayerState) : [],
     sourceWaitingRoom:
       typeof value.sourceWaitingRoom === "string" ? value.sourceWaitingRoom : undefined,
     startedAt: typeof value.startedAt === "number" ? value.startedAt : undefined,
-    status: value.status === "active" || value.status === "archived" ? value.status : undefined,
+    tokenHashes: asStringMap(value.tokenHashes),
+    status: asGameRoomStatus(value.status),
     table: Array.isArray(value.table) ? value.table.map(asGameCard) : [],
     turn: typeof value.turn === "number" ? value.turn : 0,
     turnCycle: asTurnCycle(value.turnCycle),
@@ -332,6 +346,9 @@ export function parseWaitingRoomState(value: unknown): WaitingRoomState | null {
       ) as Record<string, boolean>)
     : {};
 
+  // Rooms from before player sessions existed cannot verify anyone, so they are closed.
+  const tokenHashes = asStringMap(value.tokenHashes);
+
   return {
     _id: typeof value._id === "number" ? value._id : undefined,
     active,
@@ -342,15 +359,13 @@ export function parseWaitingRoomState(value: unknown): WaitingRoomState | null {
     expiresAt: typeof value.expiresAt === "number" ? value.expiresAt : undefined,
     gameRoomKey: typeof value.gameRoomKey === "string" ? value.gameRoomKey : undefined,
     last_updated: typeof value.last_updated === "number" ? value.last_updated : undefined,
-    password:
-      value.password === false || typeof value.password === "string" ? value.password : false,
+    passwordHash: typeof value.passwordHash === "string" ? value.passwordHash : false,
     players: Array.isArray(value.players) ? value.players.map(parseWaitingPlayer) : [],
     ready,
+    revision: typeof value.revision === "number" ? value.revision : undefined,
     roomName: typeof value.roomName === "string" ? value.roomName : "",
     startedAt: typeof value.startedAt === "number" ? value.startedAt : undefined,
-    status:
-      value.status === "waiting" || value.status === "in-game" || value.status === "archived"
-        ? value.status
-        : undefined,
+    status: tokenHashes ? asWaitingRoomStatus(value.status) : "archived",
+    tokenHashes,
   };
 }

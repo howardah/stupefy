@@ -1,36 +1,29 @@
 import type { ComputedRef, Ref } from "vue";
-import type { GameRoomApiResponse, GameState, PlayQuery } from "~/utils/types";
-import { sampleGameRoomSnapshot } from "~/fixtures/sample-game-room";
-import { countAllCards, createBoardViewState } from "~/utils/gameplay/bootstrap";
+import type { GameState, PlayQuery } from "~/utils/types";
+import { createBoardViewState } from "~/utils/gameplay/bootstrap";
 
 interface UseRoomStateOptions {
   playQuery: ComputedRef<PlayQuery>;
-  roomState: Ref<GameRoomApiResponse | null | undefined>;
+  roomState: Ref<GameState | null | undefined>;
 }
 
 export function useRoomState(options: UseRoomStateOptions) {
-  const currentRoom = computed<GameState | null>(() => {
-    if (!Array.isArray(options.roomState.value) || !options.roomState.value[0]) {
-      return null;
-    }
-
-    return options.roomState.value[0] as GameState;
-  });
+  // Debug mode only: the server sends real hands then, and this decides whether to draw them.
+  const isDebugMode = useRuntimeConfig().public.debugMode === true;
+  const showCards = ref(isDebugMode);
 
   const boardState = computed(() =>
-    currentRoom.value ? createBoardViewState(currentRoom.value, options.playQuery.value) : null,
+    options.roomState.value
+      ? {
+          ...createBoardViewState(options.roomState.value, options.playQuery.value),
+          showCards: isDebugMode && showCards.value,
+        }
+      : null,
   );
 
-  const fixtureBoardState = computed(() =>
-    createBoardViewState(sampleGameRoomSnapshot, options.playQuery.value),
-  );
+  function toggleCards() {
+    showCards.value = !showCards.value;
+  }
 
-  const cardCount = computed(() => (boardState.value ? countAllCards(boardState.value) : null));
-
-  return {
-    boardState,
-    cardCount,
-    currentRoom,
-    fixtureBoardState,
-  };
+  return { boardState, isDebugMode, toggleCards };
 }

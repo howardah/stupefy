@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import type { WaitingPlayer, WaitingRoomApiResponse, WaitingRoomState } from "~/utils/types";
-import { normalizeRoomKey } from "~/utils/room";
+import type { PublicWaitingRoom, WaitingPlayer } from "~/utils/types";
+import { isSeatLost, requestErrorMessage } from "~/utils/request-error";
+import { MIN_PLAYERS } from "~/utils/room-limits";
 
 definePageMeta({
   middleware: "waiting-room-query",
@@ -12,35 +13,29 @@ const toast = useToast();
 const api = useDatabaseApi();
 
 const roomName = computed(() => String(route.query.room || ""));
-const roomKey = computed(() => String(route.query.key || ""));
+useHead({ title: () => (roomName.value ? `${roomName.value} waiting room` : "Waiting room") });
 const currentPlayerId = computed(() => Number(route.query.id || 0));
+const seat = computed(() => ({ playerId: currentPlayerId.value, room: roomName.value }));
 const sessionId = useState("waiting-room-session-id", () => crypto.randomUUID());
 
-const roomState = ref<WaitingRoomState | null>(null);
+const roomState = ref<PublicWaitingRoom | null>(null);
 const message = ref("");
 const isRefreshing = ref(false);
+const isLeaving = ref(false);
 const isStarting = ref(false);
 const isUpdatingReady = ref(false);
 const pageError = ref("");
 const hasLoaded = ref(false);
+const hasSeat = ref(true);
 
 const allPlayers = computed<WaitingPlayer[]>(() => roomState.value?.players || []);
 
-const connectedPlayers = computed<WaitingPlayer[]>(() => {
-  const currentRoom = roomState.value;
-  if (!currentRoom) return [];
-
-  const activeIds = new Set(Object.values(currentRoom.active || {}).map((value) => Number(value)));
-
-  return currentRoom.players.filter((player) => activeIds.has(Number(player.id)));
-});
-
 const readyState = computed<Record<string, boolean>>(() => roomState.value?.ready || {});
-const activePlayerIds = computed(() => connectedPlayers.value.map((player) => Number(player.id)));
+const activePlayerIds = computed(() => roomState.value?.activePlayerIds || []);
 const currentPlayerReady = computed(() => readyState.value[String(currentPlayerId.value)] === true);
 const everyoneReady = computed(
   () =>
-    allPlayers.value.length > 0 &&
+    allPlayers.value.length >= MIN_PLAYERS &&
     allPlayers.value.every((player) => readyState.value[String(player.id)] === true),
 );
 
@@ -54,20 +49,8 @@ function presentError(messageText: string, error?: unknown) {
   toast.add({ color: "error", title: messageText });
 }
 
-function handleRoomError(result: WaitingRoomApiResponse) {
-  if (Array.isArray(result) && result[0] && "error" in result[0]) {
-    presentError(String(result[0].error));
-    return true;
-  }
-  return false;
-}
-
 async function heartbeat() {
-  await api.updateActive({
-    room: roomName.value,
-    playerId: currentPlayerId.value,
-    sessionId: sessionId.value,
-  });
+  await api.updateActive({ ...seat.value, sessionId: sessionId.value });
 }
 
 async function launchGameIfReady() {
@@ -76,50 +59,44 @@ async function launchGameIfReady() {
   isStarting.value = true;
 
   try {
-    await api.startGame({
-      room: normalizeRoomKey(roomName.value),
-    });
+    await api.startGame(seat.value);
 
     await router.push({
       path: "/play",
-      query: route.query,
+      query: { id: currentPlayerId.value, room: roomName.value },
     });
   } catch (error) {
-    presentError("Unable to launch the game for this room.", error);
+    presentError(requestErrorMessage(error, "Unable to launch the game for this room."), error);
   } finally {
     isStarting.value = false;
   }
 }
 
+/** Stops polling a room this browser no longer has a seat in, and goes back to the lobby. */
+async function returnToLobby(reason?: string) {
+  hasSeat.value = false;
+  if (refreshTimer) clearInterval(refreshTimer);
+  if (reason) toast.add({ color: "warning", title: reason });
+  await router.push("/");
+}
+
 async function refreshRoom() {
+  if (!hasSeat.value) return;
   isRefreshing.value = true;
   pageError.value = "";
 
   try {
-    const result = await api.getWaitingRoom({
-      id: currentPlayerId.value,
-      key: roomKey.value,
-      room: roomName.value,
-    });
-
-    if (handleRoomError(result)) {
-      hasLoaded.value = true;
-      return;
-    }
-
-    const room = result[0];
-    if (!room || !("players" in room)) {
-      presentError("This room could not be loaded.");
-      hasLoaded.value = true;
-      return;
-    }
-
-    roomState.value = room;
-    hasLoaded.value = true;
+    roomState.value = await api.getWaitingRoom(seat.value);
     await heartbeat();
   } catch (error) {
-    presentError("Unable to refresh the waiting room.", error);
+    if (import.meta.client && hasLoaded.value && hasSeat.value && isSeatLost(error)) {
+      await returnToLobby("You are no longer in this room.");
+      return;
+    }
+    if (!hasSeat.value) return;
+    presentError(requestErrorMessage(error, "Unable to refresh the waiting room."), error);
   } finally {
+    hasLoaded.value = true;
     isRefreshing.value = false;
   }
 }
@@ -127,28 +104,35 @@ async function refreshRoom() {
 async function sendChat() {
   if (!message.value.trim()) return;
 
-  const newChat = {
-    player: currentPlayerId.value,
-    text: message.value.trim(),
-    time: Date.now(),
-  };
-
+  const text = message.value.trim();
   message.value = "";
 
   try {
-    const result = await api.addChat({
-      room: roomName.value,
-      newChat,
-    });
-
-    if (!result) {
-      presentError("Unable to send the chat message.");
-      return;
-    }
-
-    await refreshRoom();
+    roomState.value = await api.addChat({ ...seat.value, text });
   } catch (error) {
-    presentError("Unable to send the chat message.", error);
+    message.value = text;
+    presentError(requestErrorMessage(error, "Unable to send the chat message."), error);
+  }
+}
+
+async function leaveRoom() {
+  isLeaving.value = true;
+
+  try {
+    await api.leaveRoom(seat.value);
+    await returnToLobby();
+  } catch (error) {
+    presentError(requestErrorMessage(error, "Unable to leave the room."), error);
+  } finally {
+    isLeaving.value = false;
+  }
+}
+
+async function removePlayer(player: WaitingPlayer) {
+  try {
+    roomState.value = await api.removePlayer({ ...seat.value, targetId: player.id });
+  } catch (error) {
+    presentError(requestErrorMessage(error, `Unable to remove ${player.name}.`), error);
   }
 }
 
@@ -156,38 +140,28 @@ async function toggleReady() {
   isUpdatingReady.value = true;
 
   try {
-    const result = await api.setReady({
-      room: roomName.value,
-      playerId: currentPlayerId.value,
-      ready: !currentPlayerReady.value,
-    });
-
-    if (handleRoomError(result)) {
-      return;
-    }
-
-    await refreshRoom();
+    roomState.value = await api.setReady({ ...seat.value, ready: !currentPlayerReady.value });
   } catch (error) {
-    presentError("Unable to update your ready status.", error);
+    presentError(requestErrorMessage(error, "Unable to update your ready status."), error);
   } finally {
     isUpdatingReady.value = false;
   }
 }
 
-await refreshRoom();
+let refreshTimer: ReturnType<typeof setInterval> | undefined;
 
 watch(
-  everyoneReady,
-  (ready) => {
-    if (!ready || !hasLoaded.value) return;
+  () => everyoneReady.value && hasLoaded.value,
+  (canStart) => {
+    if (!canStart) return;
     void launchGameIfReady();
   },
   { immediate: true },
 );
 
-let refreshTimer: ReturnType<typeof setInterval> | undefined;
-
+// Fetched here, not during setup, so the page still matches the server's HTML while it hydrates.
 onMounted(() => {
+  void refreshRoom();
   refreshTimer = setInterval(() => {
     void refreshRoom();
   }, 4000);
@@ -195,10 +169,13 @@ onMounted(() => {
 
 onBeforeUnmount(async () => {
   if (refreshTimer) clearInterval(refreshTimer);
-  await api.removeActive({
-    room: roomName.value,
-    sessionId: sessionId.value,
-  });
+  if (!hasSeat.value) return;
+
+  try {
+    await api.removeActive({ ...seat.value, sessionId: sessionId.value });
+  } catch (error) {
+    console.warn("[waiting-room] Could not clear this session.", error);
+  }
 });
 </script>
 
@@ -214,7 +191,7 @@ onBeforeUnmount(async () => {
     />
     <div
       v-else-if="!hasLoaded && isRefreshing"
-      class="stu-panel mb-6 rounded-[2rem] px-6 py-8 text-center text-lg"
+      class="stu-panel mb-6 px-6 py-8 text-center text-lg"
     >
       Loading room...
     </div>
@@ -226,6 +203,8 @@ onBeforeUnmount(async () => {
       :empty-message="hasLoaded ? 'No one has joined this room yet.' : 'Loading players...'"
       :error-message="pageError"
       :everyone-ready="everyoneReady"
+      :host-id="roomState?.hostId ?? null"
+      :is-leaving="isLeaving"
       :is-refreshing="isRefreshing"
       :is-starting="isStarting"
       :is-updating-ready="isUpdatingReady"
@@ -233,7 +212,9 @@ onBeforeUnmount(async () => {
       :players="allPlayers"
       :ready-state="readyState"
       :room="roomName"
+      @leave="leaveRoom"
       @refresh="refreshRoom"
+      @remove="removePlayer"
       @send="sendChat"
       @toggle-ready="toggleReady"
       @update="message = $event"

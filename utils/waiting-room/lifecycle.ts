@@ -1,5 +1,6 @@
-import type { GameState, PlayerState, WaitingRoomState } from "../types";
-import { applyGameRoomLifecycle, applyWaitingRoomLifecycle } from "../room-lifecycle";
+import type { PlayerState, WaitingChatMessage, WaitingRoomState } from "../types";
+import { applyWaitingRoomLifecycle } from "../room-lifecycle";
+import { MAX_CHAT_MESSAGES } from "../room-limits";
 
 function prunePresence(room: WaitingRoomState): WaitingRoomState {
   const active = { ...room.active };
@@ -40,6 +41,10 @@ function ensureReadyMap(room: WaitingRoomState): Record<string, boolean> {
   return ready;
 }
 
+function appendChat(chat: WaitingChatMessage[], message: WaitingChatMessage): WaitingChatMessage[] {
+  return [...chat, message].slice(-MAX_CHAT_MESSAGES);
+}
+
 function areAllPlayersReady(room: WaitingRoomState): boolean {
   if (room.players.length === 0) {
     return false;
@@ -60,8 +65,4 @@ function playersForGame(room: WaitingRoomState): PlayerState[] {
   }));
 }
 
-function normalizeGameRoom(room: GameState | null) {
-  return room ? applyGameRoomLifecycle(room) : null;
-}
-
-export { areAllPlayersReady, ensureReadyMap, normalizeGameRoom, playersForGame, prunePresence };
+export { appendChat, areAllPlayersReady, ensureReadyMap, playersForGame, prunePresence };

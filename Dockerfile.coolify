@@ -1,0 +1,35 @@
+# One container for Coolify: Bun 1.5.0 with games kept in SQLite.
+# Mount a volume at /data, or every deployment deletes all games. See "Deploy With Coolify" in README.md.
+
+FROM oven/bun:1.5.0 AS build
+
+WORKDIR /app
+
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
+
+COPY . .
+RUN bun run build
+
+FROM oven/bun:1.5.0-slim AS runtime
+
+WORKDIR /app
+
+ENV DATABASE_URL=sqlite:///data/stupefy.db
+ENV HOST=0.0.0.0
+ENV NODE_ENV=production
+ENV PORT=3000
+
+COPY --from=build /app/.output ./.output
+
+# A new volume takes its owner from this folder, so the app can write to it without being root.
+RUN mkdir /data && chown bun:bun /data
+USER bun
+
+EXPOSE 3000
+
+# Lists open rooms, so it also checks the database. The image has no curl or wget.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD ["bun", "-e", "const { ok } = await fetch(`http://localhost:${process.env.PORT}/database/wait/open`); process.exit(ok ? 0 : 1)"]
+
+CMD ["bun", ".output/server/index.mjs"]

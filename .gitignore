@@ -2,9 +2,12 @@ node_modules/
 archives/
 .DS_Store
 .env
+data/
 app.yaml
 .nuxt/
 .output/
+.wrangler/
+.dev.vars
 .claude/
 .codex/
 .recovered-react/

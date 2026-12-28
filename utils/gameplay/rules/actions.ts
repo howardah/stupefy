@@ -5,7 +5,8 @@ import type {
   GameEventBystanderKey,
   PlayerState,
 } from "../../types";
-import { cardIndex, cardsInclude, getPrimaryCharacter, titleCase } from "../core";
+import { cardDisplayName } from "../card-names";
+import { cardIndex, cardsInclude, getPrimaryCharacter } from "../core";
 import { createResolutionEvent, protegoOptions } from "../events";
 import { cycleCleanse } from "../turn-cycle";
 import { applyDamage } from "./damage";
@@ -28,6 +29,8 @@ function startStupefy(state: BoardViewState, subject: PlayerState) {
 
   state.deck = discarded.deck;
   state.turnCycle.shots -= 1;
+  // Power variants (Fenrir, Dobby) resolve exactly like a normal Stupefy from here on.
+  state.turnCycle.action = "stupefy";
   state.turnCycle.hotseat = subject.id;
   state.turnCycle.phase = "attack";
   const bystanderKey: GameEventBystanderKey = `bystanders-${instigator.id}`;
@@ -70,10 +73,13 @@ function startFreeStupefy(state: BoardViewState, subject: PlayerState, selfDamag
     return false;
   }
 
+  state.turnCycle.used.push("dobby_stupefy");
   if (selfDamage) {
     applyDamage(state, instigator, 1, { source: "dobby" });
   }
 
+  // Power variants (Fenrir, Dobby) resolve exactly like a normal Stupefy from here on.
+  state.turnCycle.action = "stupefy";
   state.turnCycle.hotseat = subject.id;
   state.turnCycle.phase = "attack";
   const bystanderKey: GameEventBystanderKey = `bystanders-${instigator.id}`;
@@ -110,14 +116,14 @@ function startFreeStupefy(state: BoardViewState, subject: PlayerState, selfDamag
 }
 
 function startFelixSelection(state: BoardViewState, subject: PlayerState, pushAlert: PushAlert) {
-  const currentIndex = state.turnCycle.felix.findIndex((entry) => entry.id === subject.id);
+  const currentIndex = state.turnCycle.felix.indexOf(subject.id);
 
   state.turnCycle.phase = "felix";
 
   if (currentIndex !== -1) {
     state.turnCycle.felix.splice(currentIndex, 1);
   } else if (state.turnCycle.felix.length < 2) {
-    state.turnCycle.felix.push(subject);
+    state.turnCycle.felix.push(subject.id);
   } else {
     pushAlert(
       "You can only target a maximum of two players with Felix Felicis. Deselect another player first.",
@@ -224,10 +230,9 @@ function startFiendfyre(state: BoardViewState, subjectPlayerId: number) {
 }
 
 function resolveAccio(state: BoardViewState, subject: PlayerState, card: GameCard) {
-  const discarded = discardSelected(state);
   const instigator = viewerPlayer(state);
 
-  if (!discarded || !instigator) {
+  if (!instigator) {
     return false;
   }
 
@@ -239,8 +244,10 @@ function resolveAccio(state: BoardViewState, subject: PlayerState, card: GameCar
     return false;
   }
 
+  // Nothing moves until the target is known to be there, so a refused move costs no card.
+  const discarded = discardSelected(state);
   const [stolenCard] = source.splice(sourceIndex, 1);
-  if (!stolenCard) {
+  if (!discarded || !stolenCard) {
     return false;
   }
 
@@ -248,9 +255,9 @@ function resolveAccio(state: BoardViewState, subject: PlayerState, card: GameCar
   state.deck = discarded.deck;
   state.events.push(
     createResolutionEvent(
-      `${getPrimaryCharacter(instigator)?.shortName || instigator.name} used a summoning charm to steal your ${titleCase(card.name.replaceAll("_", " "))}.`,
+      `${getPrimaryCharacter(instigator)?.shortName || instigator.name} used a summoning charm to steal your ${cardDisplayName(card.name)}.`,
       [subject.id],
-      `${getPrimaryCharacter(instigator)?.shortName || instigator.name} used a summoning charm to steal ${hand ? "from " : ""}${getPrimaryCharacter(subject)?.shortName || subject.name}'s ${hand ? "hand." : `${titleCase(card.name.replaceAll("_", " "))}.`}`,
+      `${getPrimaryCharacter(instigator)?.shortName || instigator.name} used a summoning charm to steal ${hand ? "from " : ""}${getPrimaryCharacter(subject)?.shortName || subject.name}'s ${hand ? "hand." : `${cardDisplayName(card.name)}.`}`,
     ),
   );
   state.turnCycle = cycleCleanse(state.turnCycle, state.players, state.turn);
@@ -289,9 +296,9 @@ function resolveExpelliarmus(state: BoardViewState, subject: PlayerState, card: 
   state.deck = deck;
   state.events.push(
     createResolutionEvent(
-      `${getPrimaryCharacter(instigator)?.shortName || instigator.name} discarded your ${titleCase(card.name.replaceAll("_", " "))}.`,
+      `${getPrimaryCharacter(instigator)?.shortName || instigator.name} discarded your ${cardDisplayName(card.name)}.`,
       [subject.id],
-      `${getPrimaryCharacter(instigator)?.shortName || instigator.name} discarded ${getPrimaryCharacter(subject)?.shortName || subject.name}'s ${titleCase(card.name.replaceAll("_", " "))}.`,
+      `${getPrimaryCharacter(instigator)?.shortName || instigator.name} discarded ${getPrimaryCharacter(subject)?.shortName || subject.name}'s ${cardDisplayName(card.name)}.`,
     ),
   );
   state.turnCycle = cycleCleanse(state.turnCycle, state.players, state.turn);

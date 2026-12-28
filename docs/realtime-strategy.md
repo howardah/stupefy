@@ -1,5 +1,7 @@
 # Realtime Strategy
 
+> **Historical.** The Socket.IO plan below was not followed. The lobby polls every 4 seconds and the game board every 3, and `socket.io` is no longer installed.
+
 ## Current Recommendation
 
 Use a split transport model during the migration:
@@ -56,7 +58,7 @@ Preferred direction:
 ## Guardrails
 
 - Socket payloads should be validated before committing them into Vue state.
-- MongoDB remains the source of truth for room snapshots.
+- The database remains the source of truth for room snapshots.
 - The UI should derive view state from normalized room snapshots, not arbitrary partial payloads.
 
 ## Deferred Work

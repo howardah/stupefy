@@ -1,8 +1,11 @@
 export {
   addChat,
   joinWaitRoom,
+  leaveWaitRoom,
   makeWaitRoom,
+  removeAbsentPlayer,
   removeActiveSession,
+  reopenWaitRoom,
   startWaitRoomGame,
   updateActive,
   updateReadyStatus,

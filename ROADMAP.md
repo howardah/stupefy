@@ -168,7 +168,7 @@ This roadmap tracks the full migration from the legacy React/Express application
   - start game
   - core turn flow
 - [ ] Add explicit user-facing error messages for all server failures.
-- [ ] Add a basic end-game summary and win-condition checks.
+- [x] Add a basic end-game summary and win-condition checks.
 - [ ] Add developer documentation for:
   - local setup
   - Docker usage

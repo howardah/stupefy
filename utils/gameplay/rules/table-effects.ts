@@ -1,9 +1,41 @@
-import type { BoardViewState, GameEvent } from "../../types";
-import { cardsIncludeName, getPrimaryCharacter } from "../core";
+import type {
+  BoardViewState,
+  GameEvent,
+  GameEventPopupKey,
+  PlayerState,
+  PopupState,
+} from "../../types";
+import { cardsIncludeName, getPrimaryCharacter, isAlive } from "../core";
 import { createResolutionEvent } from "../events";
-import { ignoresOpposingTableau } from "../powers";
+import { canUseHideCards, ignoresOpposingTableau } from "../powers";
 import { cycleCleanse } from "../turn-cycle";
 import { activePlayer, createBystanderPopup, discardSelected, viewerPlayer } from "./shared";
+
+const GAS_MESSAGE = "Garroting Gas! Play a Protego card to protect yourself!";
+const GAS_OPTIONS = [
+  { label: "Take a hit", function: "takeHit" },
+  { label: "Cast Protego", function: "playProtego" },
+];
+
+/** "...unless they play a Protego! card or successfully use a vanishing cabinet." */
+function gasCabinetPopups(
+  state: BoardViewState,
+  instigator: PlayerState,
+): Record<GameEventPopupKey, PopupState> {
+  const hiders = state.players.filter(
+    (player) =>
+      cardsIncludeName(player.tableau, "vanishing_cabinet") &&
+      canUseHideCards(player) &&
+      (player.id === instigator.id || !ignoresOpposingTableau(instigator)),
+  );
+  const hide = { label: "Try to hide in your Vanishing Cabinet", function: "houseHide" };
+  return Object.fromEntries(
+    hiders.map(({ id }) => [
+      `popup-${id}`,
+      { message: GAS_MESSAGE, options: [...GAS_OPTIONS, hide] },
+    ]),
+  );
+}
 
 function startMassEvent(state: BoardViewState, cardType: "dementors" | "garroting_gas") {
   const discarded = discardSelected(state);
@@ -25,24 +57,31 @@ function startMassEvent(state: BoardViewState, cardType: "dementors" | "garrotin
     .map((player) => player.id);
 
   state.deck = discarded.deck;
+
+  if (targets.length === 0) {
+    const message = "The Dementors found nobody to attack.";
+    state.events.push(createResolutionEvent(message, [instigator.id], message));
+    state.turnCycle = cycleCleanse(state.turnCycle, state.players, state.turn);
+    return true;
+  }
+
   state.turnCycle.phase = "attack";
+  const cabinetPopups = cardType === "garroting_gas" ? gasCabinetPopups(state, instigator) : {};
   state.events.push({
     popup: {
       message:
         cardType === "dementors"
           ? "Dementors attack! Play a Stupefy card to fight them off!"
-          : "Garrotting Gas! Play a Protego card to protect yourself!",
+          : GAS_MESSAGE,
       options:
         cardType === "dementors"
           ? [
               { label: "Take a hit", function: "takeHit" },
               { label: "Play a Stupefy", function: "playStupefy" },
             ]
-          : [
-              { label: "Take a hit", function: "takeHit" },
-              { label: "Cast Protego", function: "playProtego" },
-            ],
+          : GAS_OPTIONS,
     },
+    ...cabinetPopups,
     bystanders: createBystanderPopup(
       cardType === "dementors"
         ? "Whoosh, you're past the Dementors now!"
@@ -86,7 +125,8 @@ function startThreeBroomsticks(state: BoardViewState) {
   }
 
   state.deck = discarded.deck;
-  state.players.forEach((player) => {
+  const livingPlayers = state.players.filter((player) => isAlive(player, state.deadPlayers));
+  livingPlayers.forEach((player) => {
     const character = getPrimaryCharacter(player);
     if (character && character.health < character.maxHealth) {
       character.health += 1;
@@ -127,10 +167,12 @@ function startDiagonAlley(state: BoardViewState) {
       continue;
     }
 
+    // With too few cards left, only as many players as there are cards get to choose.
     const tableCard = deck.drawCards(1)[0];
-    if (tableCard) {
-      table.push(tableCard);
+    if (!tableCard) {
+      break;
     }
+    table.push(tableCard);
 
     const isCurrentPlayer = currentIndex === turnIndex;
     events.push({

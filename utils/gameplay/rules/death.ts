@@ -1,27 +1,26 @@
-import type { BoardViewState, PlayerState } from "../../types";
-import { cardsIndexName, getPrimaryCharacter } from "../core";
-import { createResolutionEvent, deathCheck } from "../events";
+import type { BoardViewState, GameEvent, PlayerState } from "../../types";
+import { cardsIndexName, getPrimaryCharacter, isAlive } from "../core";
+import { createResolutionEvent, deathCheck, isMollyPrompt, isResolutionEvent } from "../events";
+import { cycleCleanse } from "../turn-cycle";
+import { drinkButterbeer } from "./butterbeer";
 import {
   clearCurrentEvent,
   cloneDeckState,
   createDeathPrompt,
+  maybeRewardHermione,
   restoreTurnCycleAfterDeath,
 } from "./shared";
 
+const VOLDEMORT_MAX_HEALTH = 7;
+
 function getDyingPlayers(state: BoardViewState) {
-  return state.players.filter((player) => {
-    const character = getPrimaryCharacter(player);
-    return Boolean(character && character.health === 0) && !state.deadPlayers.includes(player.id);
-  });
+  const dyingIds = deathCheck(state.players, state.deadPlayers);
+  return state.players.filter((player) => dyingIds.includes(player.id));
 }
 
 function queueLilySavePrompts(state: BoardViewState, dyingPlayer: PlayerState) {
   const lilyPlayers = state.players.filter((player) => {
-    if (state.deadPlayers.includes(player.id)) {
-      return false;
-    }
-
-    return player.power.includes("lily_potter");
+    return isAlive(player, state.deadPlayers) && player.power.includes("lily_potter");
   });
 
   for (const lilyPlayer of [...lilyPlayers].reverse()) {
@@ -41,13 +40,33 @@ function queueLilySavePrompts(state: BoardViewState, dyingPlayer: PlayerState) {
   return lilyPlayers.length > 0;
 }
 
-function applyFinalDeathConsequences(state: BoardViewState, player: PlayerState, options?: string) {
+/** A dead player cannot answer prompts, so withdraw any that are still waiting for them. */
+function withdrawPromptsFor(state: BoardViewState, playerId: number) {
+  const isPrompt = (event: GameEvent) => !isResolutionEvent(event) && !isMollyPrompt(event);
+  const hadPrompts = state.events.some(isPrompt);
+
+  for (const event of state.events.filter(isPrompt)) {
+    event.target = event.target.filter((target) => target !== playerId);
+  }
+  state.events = state.events.filter((event) => !isPrompt(event) || event.target.length > 0);
+
+  if (hadPrompts && !state.events.some(isPrompt)) {
+    const { afterDeath } = state.turnCycle;
+    state.turnCycle = {
+      ...cycleCleanse(state.turnCycle, state.players, state.turn),
+      afterDeath: afterDeath && { action: "", phase: "initial" },
+    };
+  }
+}
+
+function applyFinalDeathConsequences(state: BoardViewState, player: PlayerState) {
   const deck = cloneDeckState(state);
   state.deadPlayers.push(player.id);
+  withdrawPromptsFor(state, player.id);
 
   state.events.push(
     createResolutionEvent(
-      "You are now out, but you can still influence the game! As a House Ghost, you may empower another player each turn.",
+      "You are out of the game, but you can stay and watch how it ends.",
       [player.id],
       `${getPrimaryCharacter(player)?.shortName || player.name} has been defeated.`,
     ),
@@ -61,8 +80,13 @@ function applyFinalDeathConsequences(state: BoardViewState, player: PlayerState,
     ) {
       const character = getPrimaryCharacter(powerPlayer);
       if (character) {
-        character.health += 1;
-        character.maxHealth += 1;
+        // "Voldemort unlocks two wands and heals for two life points", up to the seven printed.
+        const limit = VOLDEMORT_MAX_HEALTH + (powerPlayer.role === "minister" ? 1 : 0);
+        character.maxHealth = Math.max(
+          character.maxHealth,
+          Math.min(character.maxHealth + 2, limit),
+        );
+        character.health = Math.min(character.health + 2, character.maxHealth);
       }
     }
 
@@ -75,13 +99,13 @@ function applyFinalDeathConsequences(state: BoardViewState, player: PlayerState,
     }
   }
 
-  if (player.hand.length > 0) {
-    if (player.power.includes("molly_weasley") && options !== "molly-skip") {
+  if (player.hand.length + player.tableau.length > 0) {
+    if (player.power.includes("molly_weasley")) {
       state.events.unshift(
         createDeathPrompt(
           "You can choose a player to give your cards to or decide to pass.",
           player,
-          [{ label: "skip", function: "molly" }],
+          [{ label: "Skip", function: "molly" }],
           "Molly has died and is choosing who to will her cards to.",
         ),
       );
@@ -97,7 +121,7 @@ function applyFinalDeathConsequences(state: BoardViewState, player: PlayerState,
     );
 
     if (umbridge) {
-      umbridge.hand.unshift(...player.hand.splice(0));
+      umbridge.hand.unshift(...player.hand.splice(0), ...player.tableau.splice(0));
     }
   }
 
@@ -107,79 +131,91 @@ function applyFinalDeathConsequences(state: BoardViewState, player: PlayerState,
   return { interrupted: false };
 }
 
-function applyAdvancedDeaths(state: BoardViewState, options?: string) {
-  const newlyDead = deathCheck(state.players, state.deadPlayers);
+/** Spares a dying player through Butterbeer or Harry's power, if either applies. */
+function trySelfRescue(state: BoardViewState, player: PlayerState): boolean {
+  const character = getPrimaryCharacter(player);
 
-  if (newlyDead.length === 0) {
-    return;
+  const butterbeerIndex = cardsIndexName(player.hand, "butterbeer");
+  if (butterbeerIndex !== -1) {
+    const deck = cloneDeckState(state);
+    deck.serveCards(player.hand.splice(butterbeerIndex, 1));
+    state.deck = deck;
+
+    drinkButterbeer(player);
+    maybeRewardHermione(state, player);
+
+    state.events.push(
+      createResolutionEvent(
+        "You drank a butterbeer and were spared from death.",
+        [player.id],
+        `${character?.shortName || player.name} drank a butterbeer and was spared from death.`,
+      ),
+    );
+    return true;
   }
 
-  if (!state.turnCycle.afterDeath?.phase) {
+  if (player.power.includes("harry_potter") && character && !character.wasSpared) {
+    character.wasSpared = true;
+    character.health += 1;
+    state.events.push(
+      createResolutionEvent(
+        "Harry's power spared you from death. It will not save you again until your next turn.",
+        [player.id],
+        `${character.shortName || player.name} was spared from death by Harry Potter's power.`,
+      ),
+    );
+    return true;
+  }
+
+  return false;
+}
+
+/**
+ * Resolves every dying player. Stops early when Lily or Molly has a decision to make; the turn
+ * cycle is restored once nobody is left to resolve. `lilyDeclined` applies to the first dying
+ * player only, because that is the player Lily was asked about.
+ */
+function applyAdvancedDeaths(state: BoardViewState, lilyDeclined = false) {
+  const dyingPlayers = getDyingPlayers(state);
+
+  if (dyingPlayers.length > 0 && !state.turnCycle.afterDeath?.phase) {
     state.turnCycle.afterDeath = {
       action: state.turnCycle.action,
       phase: state.turnCycle.phase,
     };
   }
 
-  for (const player of getDyingPlayers(state)) {
+  for (const [index, player] of dyingPlayers.entries()) {
     state.turnCycle.phase = "death";
     state.turnCycle.action = "death";
 
-    const deck = cloneDeckState(state);
-    const butterbeerIndex = cardsIndexName(player.hand, "butterbeer");
-    if (butterbeerIndex !== -1) {
-      const [butterbeer] = player.hand.splice(butterbeerIndex, 1);
-      if (butterbeer) {
-        deck.serveCard(butterbeer);
-      }
-      state.deck = deck;
-
-      const character = getPrimaryCharacter(player);
-      if (character) {
-        character.health += 1;
-      }
-
-      state.events.push(
-        createResolutionEvent(
-          "You drank a butterbeer and were spared from death.",
-          [player.id],
-          `${getPrimaryCharacter(player)?.shortName || player.name} drank a butterbeer and was spared from death.`,
-        ),
-      );
-      restoreTurnCycleAfterDeath(state);
+    if (trySelfRescue(state, player)) {
       continue;
     }
 
-    if (player.power.includes("harry_potter")) {
-      const character = getPrimaryCharacter(player) as
-        | ({ end?: { deaths?: number; killer?: number } } & NonNullable<
-            ReturnType<typeof getPrimaryCharacter>
-          >)
-        | null;
-
-      if (character && (!character.end || character.end.deaths === 0)) {
-        character.end = {
-          deaths: 1,
-          killer: state.turn,
-        };
-        character.health += 1;
-        restoreTurnCycleAfterDeath(state);
-        continue;
-      }
-    }
-
-    if (options !== "lily-skip" && queueLilySavePrompts(state, player)) {
-      state.deck = deck;
+    const alreadyDeclined = lilyDeclined && index === 0;
+    if (!alreadyDeclined && queueLilySavePrompts(state, player)) {
       return;
     }
 
-    const finalDeath = applyFinalDeathConsequences(state, player, options);
-    if (finalDeath.interrupted) {
+    if (applyFinalDeathConsequences(state, player).interrupted) {
       return;
     }
   }
 
   restoreTurnCycleAfterDeath(state);
+}
+
+function settleMollyEstate(state: BoardViewState, molly: PlayerState, heir?: PlayerState) {
+  heir?.hand.unshift(...molly.hand.splice(0), ...molly.tableau.splice(0));
+
+  const deck = cloneDeckState(state);
+  deck.serveCards(molly.hand.splice(0));
+  deck.serveCards(molly.tableau.splice(0));
+  state.deck = deck;
+
+  clearCurrentEvent(state);
+  applyAdvancedDeaths(state);
 }
 
 function resolveDeathChoice(state: BoardViewState, action: string) {
@@ -211,7 +247,8 @@ function resolveDeathChoice(state: BoardViewState, action: string) {
         `${getPrimaryCharacter(lily)?.shortName || lily.name} sacrificed a life point to save ${getPrimaryCharacter(dyingPlayer)?.shortName || dyingPlayer.name}'s life.`,
       ),
     );
-    restoreTurnCycleAfterDeath(state);
+    // Lily may have given up her last life point.
+    applyAdvancedDeaths(state);
     return { handled: true };
   }
 
@@ -226,25 +263,27 @@ function resolveDeathChoice(state: BoardViewState, action: string) {
       return { handled: true };
     }
 
-    applyAdvancedDeaths(state, "lily-skip");
+    applyAdvancedDeaths(state, true);
     return { handled: true };
   }
 
   if (action === "molly") {
     const molly = state.players.find((player) => player.id === state.playerId);
-    const deck = cloneDeckState(state);
-
-    if (molly) {
-      deck.serveCards(molly.hand.splice(0));
+    if (!molly) {
+      return { handled: false };
     }
-    state.deck = deck;
-    clearCurrentEvent(state);
-    applyAdvancedDeaths(state, "molly-skip");
-    restoreTurnCycleAfterDeath(state);
+
+    settleMollyEstate(state, molly);
     return { handled: true };
   }
 
   return { handled: false };
 }
 
-export { applyAdvancedDeaths, getDyingPlayers, queueLilySavePrompts, resolveDeathChoice };
+export {
+  applyAdvancedDeaths,
+  getDyingPlayers,
+  queueLilySavePrompts,
+  resolveDeathChoice,
+  settleMollyEstate,
+};

@@ -15,12 +15,6 @@ export function initialise(players: PlayerState[]): GameState {
     characterRoles = roles(players.length);
 
   initialDeck.shuffle();
-  initialDeck.shuffle();
-  initialDeck.shuffle();
-  initialDeck.shuffle();
-  characterDeck.shuffle();
-  characterDeck.shuffle();
-  characterDeck.shuffle();
   characterDeck.shuffle();
   const turnOrder: number[] = [];
   let turn = 0;

@@ -1,4 +1,4 @@
-import type { BoardViewState, CharacterCard, DeckState, GameCard, PlayerState } from "../types";
+import type { CharacterCard, DeckState, GameCard, GameState, PlayerState } from "../types";
 
 export function titleCase(value: string): string {
   return value
@@ -32,12 +32,19 @@ export function playerIndex(players: PlayerState[], id: number): number {
   return players.findIndex((player) => player.id === id);
 }
 
+/** The character in play, or null while the player is still choosing one. */
 export function getPrimaryCharacter(player: PlayerState): CharacterCard | null {
-  if (Array.isArray(player.character)) {
-    return player.character[0] ?? null;
-  }
+  return Array.isArray(player.character) ? null : (player.character ?? null);
+}
 
-  return player.character ?? null;
+/** Still deciding between the characters they were dealt. */
+export function isChoosing(player: PlayerState): boolean {
+  return Array.isArray(player.character);
+}
+
+export function isAlive(player: PlayerState, deadPlayers: number[] = []): boolean {
+  const hasHealth = isChoosing(player) || (getPrimaryCharacter(player)?.health ?? 0) > 0;
+  return hasHealth && !deadPlayers.includes(player.id);
 }
 
 export function cloneDeck(deck: DeckState): DeckState {
@@ -72,8 +79,8 @@ export function sortPlayers(givenPlayers: PlayerState[], givenOrder: number[]): 
   return sortedPlayers;
 }
 
-export function countAllCards(state: Pick<BoardViewState, "deck" | "players">) {
-  const count = [...state.deck.cards, ...state.deck.discards];
+export function countAllCards(state: Pick<GameState, "deck" | "players" | "table">) {
+  const count = [...state.deck.cards, ...state.deck.discards, ...(state.table ?? [])];
 
   state.players.forEach((player) => {
     count.push(...player.hand);
@@ -97,4 +104,11 @@ export function countAllCards(state: Pick<BoardViewState, "deck" | "players">) {
     duplicates: count.length - unique.length,
     length: count.length,
   };
+}
+
+/** "Ann, Bob, and Cat". */
+export function joinList(items: string[], word: "and" | "or"): string {
+  if (items.length < 2) return items[0] ?? "";
+  const comma = items.length > 2 ? "," : "";
+  return `${items.slice(0, -1).join(", ")}${comma} ${word} ${items.at(-1)}`;
 }

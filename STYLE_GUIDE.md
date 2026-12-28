@@ -24,6 +24,7 @@
 - UI components may import composables and types, but should not import database helpers directly.
 - Composables may import `utils/` helpers and types, but should avoid re-implementing domain rules inline.
 - `utils/gameplay/` modules should stay framework-agnostic. Do not import Vue APIs there.
+- Only `utils/storage/` may import a database driver. Everything else reads and saves rooms through it, and a new database has to pass `utils/storage/contract.test.ts`.
 - Server routes should delegate persistence and lifecycle behavior to `utils/*DB.ts`, `room-lifecycle.ts`, `parsers.ts`, and related helpers.
 
 ## File Size Limits
@@ -129,7 +130,7 @@ When touching a file above the limit, prefer extracting helpers instead of addin
 - `utils/gameplay/core.ts`: small focused helpers with clear naming and no framework coupling.
 - `utils/room-lifecycle.ts`: pure lifecycle normalization with explicit defaults.
 - `composables/useDatabaseApi.ts`: one thin API wrapper that centralizes request behavior.
-- `server/routes/database/wait/create.get.ts`: thin route handler with explicit error mapping.
+- `server/routes/database/wait/create.post.ts`: thin route handler with explicit error mapping.
 - `pages/room/create.vue`: page-level orchestration separated from reusable form UI.
 - `components/gameplay/GameplayBoard.vue`: prop/event-based composition without embedding rule logic.
 - `docs/gameplay-module-inventory.md`: concise documentation that explains module ownership and intent.

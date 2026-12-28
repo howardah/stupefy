@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { CharacterCard } from "~/utils/types";
+import { houseName } from "~/utils/gameplay/card-names";
 
 defineProps<{
   character: CharacterCard;
@@ -13,21 +14,20 @@ const emit = defineEmits<{
 <template>
   <button
     type="button"
-    class="group relative h-48 w-32 overflow-hidden rounded-[1.4rem] border border-[rgba(82,57,29,0.16)] bg-[rgba(255,251,245,0.92)] text-left shadow-[0_12px_30px_rgba(61,39,16,0.15)] transition hover:-translate-y-1 hover:shadow-[0_18px_36px_rgba(61,39,16,0.18)]"
-    :style="{
-      backgroundImage: `linear-gradient(rgba(20, 12, 7, 0.08), rgba(20, 12, 7, 0.18)), url('/images/stupefy/characters/${character.fileName}.jpg')`,
-      backgroundPosition: 'center',
-      backgroundSize: 'cover',
-    }"
+    class="group w-[min(17rem,72vw)] shrink-0 cursor-pointer snap-center text-left focus-visible:outline-none"
+    :aria-label="`Choose ${character.name}, ${houseName(character.house) || 'no house'}, ${character.health} health`"
     @click="emit('click')"
   >
-    <div
-      class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[rgba(20,12,7,0.92)] via-[rgba(20,12,7,0.58)] to-transparent px-3 py-3 text-white"
-    >
-      <div class="text-sm font-semibold">{{ character.name }}</div>
-      <div class="text-[10px] uppercase tracking-[0.18em] text-white/75">
-        {{ character.house || "No house" }} · {{ character.health }} health
-      </div>
-    </div>
+    <span
+      class="stu-card-art rounded-card block w-full shadow-[0_6px_18px_rgba(61,39,16,0.22)] transition group-hover:shadow-[0_12px_28px_rgba(61,39,16,0.32)] group-hover:ring-2 group-hover:ring-[var(--stupefy-accent)] group-focus-visible:ring-4 group-focus-visible:ring-[var(--stupefy-accent)]"
+      :style="{ backgroundImage: `url('/images/stupefy/characters/${character.fileName}.jpg')` }"
+    />
+    <span class="mt-2 flex items-center justify-between gap-2 text-sm">
+      <span class="flex items-center gap-2">
+        <GameplayHouseCrest v-if="character.house" :house="character.house" />
+        {{ houseName(character.house) || "No house" }}
+      </span>
+      <span class="font-semibold">{{ character.health }} health</span>
+    </span>
   </button>
 </template>

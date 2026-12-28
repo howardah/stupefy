@@ -1,5 +1,6 @@
 import type { BoardViewState, GameCard } from "../../types";
-import { cardIndex, titleCase } from "../core";
+import { cardDisplayName } from "../card-names";
+import { cardIndex } from "../core";
 import { createResolutionEvent } from "../events";
 import { cycleCleanse } from "../turn-cycle";
 import {
@@ -13,6 +14,7 @@ import {
   clearCurrentEvent,
   cloneDeckState,
   type PushAlert,
+  resetTurnSelection,
   type RuleResult,
   viewerPlayer,
 } from "./shared";
@@ -73,6 +75,16 @@ function handleRuleTableClick(
       state.turnCycle.phase === "resurrection_stone") &&
     card.fileName === ""
   ) {
+    const problem =
+      state.turnCycle.draw === 0
+        ? "The Resurrection Stone replaces a draw, and you have none left this turn."
+        : "The discard pile is empty, so there is nothing to bring back.";
+    if (state.turnCycle.draw === 0 || state.deck.discards.length === 0) {
+      pushAlert(problem, "info");
+      resetTurnSelection(state);
+      return { handled: true };
+    }
+
     state.table = [...state.deck.discards];
     state.deck = {
       ...state.deck,
@@ -103,7 +115,7 @@ function handleRuleTableClick(
     state.deck = deck;
     state.events.push(
       createResolutionEvent(
-        `You took a ${titleCase(card.name.replaceAll("_", " "))} from the discard.`,
+        `You took a ${cardDisplayName(card.name)} from the discard.`,
         [player.id],
         "A card was resurrected from the discard with the Resurrection Stone.",
       ),
@@ -185,15 +197,16 @@ function handleRuleTableClick(
       state.deck = deck;
       if (drawnCard) {
         player.hand.unshift(drawnCard);
+        state.turnCycle.draw = Math.max(0, state.turnCycle.draw - 1);
       }
-      state.turnCycle.draw = Math.max(0, state.turnCycle.draw - 1);
       clearCurrentEvent(state);
       state.turnCycle.phase = "initial";
       state.turnCycle.action = "";
       return { handled: true };
     }
     default:
-      pushAlert("This table interaction is still pending a later rule port.", "info");
+      console.error("[rules] No table rule for this action.", { action: state.turnCycle.action });
+      pushAlert("That card cannot be played on the table.", "info");
       return { handled: true };
   }
 }

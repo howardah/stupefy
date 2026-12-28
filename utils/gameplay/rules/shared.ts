@@ -11,7 +11,8 @@ import type {
   TurnCyclePlayerState,
 } from "../../types";
 import Deck from "../../deck";
-import { getPrimaryCharacter, playerIndex } from "../core";
+import { houseName } from "../card-names";
+import { getPrimaryCharacter, isAlive, joinList, playerIndex } from "../core";
 import { createResolutionEvent } from "../events";
 import { cycleCleanse } from "../turn-cycle";
 
@@ -69,23 +70,22 @@ function drawCardsForPlayer(state: BoardViewState, player: PlayerState, count: n
   return drawnCards;
 }
 
-function maybeTriggerLockhart(state: BoardViewState, player: PlayerState) {
-  if (!player.power.includes("gilderoy_lockhart") || player.hand.length > 0) {
-    return;
-  }
+/** "As soon as he has no cards left in his hand, he may draw another card." Runs after every move. */
+function refillLockhart(state: BoardViewState) {
+  for (const player of state.players) {
+    const isEmptyHanded = player.hand.length === 0 && isAlive(player, state.deadPlayers);
+    if (!isEmptyHanded || !player.power.includes("gilderoy_lockhart")) continue;
+    if (drawCardsForPlayer(state, player, 1).length === 0) continue;
 
-  const [drawnCard] = drawCardsForPlayer(state, player, 1);
-  if (!drawnCard) {
-    return;
+    const name = getPrimaryCharacter(player)?.shortName || player.name;
+    state.events.push(
+      createResolutionEvent(
+        "Your hand was empty, so Gilderoy Lockhart's power drew you a card.",
+        [player.id],
+        `${name} had no cards left and drew one with Gilderoy Lockhart's power.`,
+      ),
+    );
   }
-
-  state.events.push(
-    createResolutionEvent(
-      "You used Gilderoy Lockhart's power to draw a replacement card.",
-      [player.id],
-      `${getPrimaryCharacter(player)?.shortName || player.name} used Gilderoy Lockhart's power to draw a replacement card.`,
-    ),
-  );
 }
 
 function maybeRewardHermione(state: BoardViewState, player: PlayerState) {
@@ -198,24 +198,13 @@ function restoreTurnCycleAfterDeath(state: BoardViewState) {
   state.turnCycle.afterDeath = undefined;
 }
 
-function summarizeDamagedPlayers(state: BoardViewState, prefix: string) {
-  const damaged = state.players
-    .filter((player) => ensureReactionState(state, player.id).choice === "takeHit")
+function summarizeHits(state: BoardViewState, prefix: string) {
+  const names = state.players
+    .filter((player) => state.turnCycle[`id${player.id}`]?.choice === "takeHit")
     .map((player) => getPrimaryCharacter(player)?.shortName || player.name);
 
-  if (damaged.length === 0) {
-    return prefix;
-  }
-
-  if (damaged.length === 1) {
-    return `${prefix} ${damaged[0]} took damage.`;
-  }
-
-  if (damaged.length === 2) {
-    return `${prefix} ${damaged[0]} and ${damaged[1]} both took damage.`;
-  }
-
-  return `${prefix} ${damaged.slice(0, -1).join(", ")}, and ${damaged.at(-1)} all took damage.`;
+  if (names.length === 0) return `${prefix} Nobody was hit.`;
+  return `${prefix} ${joinList(names, "and")} ${names.length === 1 ? "was" : "were"} hit.`;
 }
 
 function finishEventForPlayer(
@@ -229,25 +218,17 @@ function finishEventForPlayer(
     return;
   }
 
-  if (event.target.length > 1) {
-    event.target = event.target.filter((target) => target !== state.playerId);
+  event.target = event.target.filter((target) => target !== state.playerId);
+  if (event.target.length > 0) {
+    return;
+  }
 
-    if (event.target.length > 0) {
-      return;
-    }
-
-    clearCurrentEvent(state);
-
-    if (multiTargetPrefix) {
-      const summary = summarizeDamagedPlayers(state, multiTargetPrefix);
-      state.events.unshift(createResolutionEvent(summary, [state.playerId], summary));
-    }
-  } else {
-    clearCurrentEvent(state);
-
-    if (resolutionEvent) {
-      state.events.unshift(resolutionEvent);
-    }
+  clearCurrentEvent(state);
+  if (multiTargetPrefix) {
+    const summary = summarizeHits(state, multiTargetPrefix);
+    state.events.unshift(createResolutionEvent(summary, [state.playerId], summary));
+  } else if (resolutionEvent) {
+    state.events.unshift(resolutionEvent);
   }
 
   state.turnCycle = cycleCleanse(state.turnCycle, state.players, state.turn);
@@ -267,17 +248,10 @@ function checkTopCardForHouses(state: BoardViewState, houses: string[]) {
 
   deck.serveCard(drawnCard);
 
-  const houseLabels: Record<string, string> = {
-    G: "Griffindor",
-    H: "Hufflepuff",
-    R: "Ravenclaw",
-    S: "Slytherine",
-  };
-
   return {
     deck,
     gotIt: houses.includes(drawnCard.house || ""),
-    house: houseLabels[drawnCard.house || ""] || "Unknown",
+    house: houseName(drawnCard.house) || "card with no house",
   };
 }
 
@@ -315,7 +289,7 @@ export {
   getCurrentEvent,
   getPlayerById,
   maybeRewardHermione,
-  maybeTriggerLockhart,
+  refillLockhart,
   resetTurnSelection,
   restoreTurnCycleAfterDeath,
   viewerPlayer,

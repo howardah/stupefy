@@ -1,21 +1,7 @@
-import { createError, readBody, setResponseHeader } from "h3";
 import { startWaitRoomGame } from "~/utils/waitingRoomDB";
+import { defineRoomHandler, readFields, readSession } from "~/server/utils/room-request";
 
-export default defineEventHandler(async (event) => {
-  setResponseHeader(event, "Access-Control-Allow-Origin", "*");
-
-  const body = (await readBody(event)) as {
-    room: string;
-  };
-
-  const result = await startWaitRoomGame(body.room);
-
-  if (!result) {
-    throw createError({
-      statusCode: 409,
-      statusMessage: "The game cannot start until every player in the waiting room is ready.",
-    });
-  }
-
-  return result;
+export default defineRoomHandler(async (event) => {
+  await startWaitRoomGame(readSession(event, await readFields(event)));
+  return { started: true };
 });

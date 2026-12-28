@@ -40,6 +40,7 @@ export type CharacterPowerName = (typeof CHARACTER_POWER_NAMES)[number];
 
 export const TURN_CYCLE_USED_ENTRIES = [
   "cedric_bonus",
+  "cedric_draw",
   "dobby_stupefy",
   "fred_and_george",
   "james_potter",
@@ -53,35 +54,6 @@ export type TurnCycleUsedEntry = (typeof TURN_CYCLE_USED_ENTRIES)[number];
 export const POPUP_TYPES = ["resolution", "subtle"] as const;
 
 export type PopupType = (typeof POPUP_TYPES)[number];
-
-export type GameCardName =
-  | "accio"
-  | "apparate"
-  | "aspen_wand"
-  | "azkaban"
-  | "broomstick"
-  | "butterbeer"
-  | "dementors"
-  | "diagon_alley"
-  | "elder_wand"
-  | "expecto_patronum"
-  | "expelliarmus"
-  | "felix_felicis"
-  | "fiendfyre"
-  | "garroting_gas"
-  | "holly_wand"
-  | "honeydukes"
-  | "invisibility_cloak"
-  | "larch_wand"
-  | "polyjuice_potion"
-  | "protego"
-  | "resurrection_stone"
-  | "stupefy"
-  | "three_broomsticks"
-  | "vanishing_cabinet"
-  | "weasleys_wizard_weezes"
-  | "wizards_duel"
-  | "yew_wand";
 
 export const TURN_ACTION_NAMES = [
   "",
@@ -155,6 +127,7 @@ export const TURN_CYCLE_PHASES = [
 export type TurnCyclePhase = (typeof TURN_CYCLE_PHASES)[number];
 export type TurnCyclePlayerKey = `id${number}`;
 export type GameEventBystanderKey = `bystanders-${number}`;
+export type GameEventPopupKey = `popup-${number}`;
 
 export function isCharacterPowerName(value: string | undefined): value is CharacterPowerName {
   return typeof value === "string" && CHARACTER_POWER_NAMES.includes(value as CharacterPowerName);
@@ -173,7 +146,12 @@ export interface CardPower {
   [key: string]: boolean | number | string | undefined;
 }
 
+/** How large a card is drawn. `mini` and `pile` stay small on phones. */
+export type CardSize = "hand" | "mini" | "pile" | "small";
+
 export interface GameCard {
+  /** Set on placeholders the server sends in place of cards the viewer may not see. */
+  concealed?: boolean;
   id?: number;
   name: string;
   fileName?: string;
@@ -189,6 +167,8 @@ export interface CharacterCard {
   health: number;
   maxHealth: number;
   power: CardPower;
+  /** Harry's power has already saved this character since their last turn began. */
+  wasSpared?: boolean;
 }
 
 export type PlayerCharacterState = CharacterCard | CharacterCard[];
@@ -214,7 +194,8 @@ export interface DeckState {
 export interface TurnCycle {
   action: TurnActionName;
   cards: GameCard[];
-  felix: PlayerState[];
+  /** Ids of the players a Felix-fortified Stupefy is aimed at. */
+  felix: number[];
   draw: number;
   hotseat: number;
   phase: TurnCyclePhase;
@@ -225,6 +206,8 @@ export interface TurnCycle {
 }
 
 export interface TurnCyclePlayerState {
+  /** Set while Molly is choosing who gets her Protego outside her turn. */
+  action?: "molly_protego";
   cards: GameCard[];
   choice?: string;
 }
@@ -234,9 +217,7 @@ export interface TurnCycleResumeState {
   phase: TurnCyclePhase;
 }
 
-export type RealtimeTransportStrategy = "polling";
-
-export type GameRoomStatus = "active" | "archived";
+export type GameRoomStatus = "active" | "archived" | "finished";
 export type WaitingRoomStatus = "waiting" | "in-game" | "archived";
 
 export type RealtimeRoomStatus =
@@ -247,38 +228,10 @@ export type RealtimeRoomStatus =
   | "reconnecting"
   | "syncing";
 
-export interface RealtimeEventMap {
-  "room:join": {
-    playerId: number;
-    room: string;
-  };
-  "room:pause": {
-    playerId: number;
-    room: string;
-  };
-  "room:resume": {
-    playerId: number;
-    room: string;
-  };
-  "room:sync": {
-    expectedLastUpdated?: number;
-    playerId: number;
-    room: string;
-    transport: RealtimeTransportStrategy;
-  };
-  "wait:chat": {
-    room: string;
-    transport: RealtimeTransportStrategy;
-  };
-  "wait:presence": {
-    room: string;
-    transport: RealtimeTransportStrategy;
-  };
-}
-
 export type GameplayTarget =
   | "between-characters"
   | "characters"
+  | "dead-characters"
   | "discard"
   | "draw"
   | "hand"
@@ -299,7 +252,8 @@ export interface PopupOption {
 }
 
 export interface PopupState {
-  canDismiss?: boolean;
+  hint?: string;
+  isBystander?: boolean;
   message: string;
   options: PopupOption[];
   popupType?: PopupType;
@@ -314,58 +268,72 @@ export interface GameEvent {
   table?: GameCard[];
   target: Array<number | string>;
   [key: GameEventBystanderKey]: PopupState | undefined;
+  /** Replaces `popup` for a target with different options, such as a Vanishing Cabinet. */
+  [key: GameEventPopupKey]: PopupState | undefined;
+}
+
+/** A result everyone can read back later. The stored entry also keeps the wording for its targets. */
+export interface GameLogEntry {
+  id: number;
+  message: string;
+  targetMessage?: string;
+  targets?: number[];
+}
+
+export interface GameOutcome {
+  side: "death eaters" | "ministry" | "werewolf";
+  winners: number[];
 }
 
 export interface GameState {
   _id?: number;
   archivedAt?: number;
+  /** Worked out by the server for each response, never stored. */
+  awayPlayers?: number[];
   createdAt?: number;
   deadPlayers?: number[];
   deck: DeckState;
   events?: GameEvent[];
   expiresAt?: number;
+  /** When each player's browser last asked for the game. Never leaves the server. */
+  lastSeen?: Record<string, number>;
+  log?: GameLogEntry[];
+  outcome?: GameOutcome;
   table?: GameCard[];
   players: PlayerState[];
   sourceWaitingRoom?: string;
   startedAt?: number;
   status?: GameRoomStatus;
+  /** Hashed session token per player id. Never leaves the server. */
+  tokenHashes?: Record<string, string>;
   turn: number;
   turnCycle: TurnCycle;
   turnOrder: number[];
   last_updated?: number;
 }
 
-export type GameRoomDocument = GameState;
-export type GameRoomApiResponse = GameState[] | false;
-
-export interface GameRoomSyncRequest {
-  data: Partial<GameState>;
-  expectedLastUpdated?: number;
-  playerId: number;
-  room: string;
-  transport: RealtimeTransportStrategy;
-}
-
-export interface GameRoomSyncResponse {
-  conflict: boolean;
-  ok: boolean;
-  room: GameState | null;
-  transport: RealtimeTransportStrategy;
-  updated: boolean;
+export interface GameCommandResponse {
+  alerts: Array<Pick<BoardAlert, "message" | "tone">>;
+  /** False when the command was refused or changed nothing. */
+  applied: boolean;
+  /** The game as the requesting player may see it. */
+  room: GameState;
 }
 
 export interface PlayQuery {
   id: number;
-  key?: string;
   room: string;
 }
 
 export interface BoardViewState {
   actions: PopupState;
   alerts: string[];
+  awayPlayers: number[];
   deadPlayers: number[];
   deck: DeckState;
   events: GameEvent[];
+  log: GameLogEntry[];
+  outcome?: GameOutcome;
   playerId: number;
   playerRoom: string;
   players: PlayerState[];
@@ -377,10 +345,7 @@ export interface BoardViewState {
   turnOrder: number[];
 }
 
-export type BoardMutationKind = "gameplay" | "presentation";
-
 export interface BoardAlert {
-  id: string;
   message: string;
   tone?: "error" | "info" | "warning";
 }
@@ -406,37 +371,35 @@ export interface WaitingRoomState {
   expiresAt?: number;
   gameRoomKey?: string;
   last_updated?: number;
-  password: false | string;
+  /** Salted hash, or false for an open room. Never leaves the server. */
+  passwordHash: false | string;
   players: WaitingPlayer[];
   ready?: Record<string, boolean>;
+  /** Counts saves, so a save based on an older copy can be refused. */
+  revision?: number;
   roomName: string;
   startedAt?: number;
   status?: WaitingRoomStatus;
+  /** Hashed session token per player id. Never leaves the server. */
+  tokenHashes?: Record<string, string>;
 }
 
-export type WaitingRoomDocument = WaitingRoomState;
-export type WaitingRoomApiResponse = Array<ErrorResult | WaitingRoomState>;
-
-export interface ErrorResult {
-  error: string;
+/** What players in the room receive. */
+export interface PublicWaitingRoom {
+  activePlayerIds: number[];
+  chat: WaitingChatMessage[];
+  hasPassword: boolean;
+  /** The player who may remove others who are away. */
+  hostId: number | null;
+  players: WaitingPlayer[];
+  ready: Record<string, boolean>;
+  roomName: string;
+  status: WaitingRoomStatus;
 }
 
-export interface WaitingRoomJoinQuery {
-  player: string;
-  pw?: string;
-  room: string;
-}
-
-export interface WaitingRoomGetQuery {
-  id: number | string;
-  key: string;
-  room: string;
-}
-
-export interface WaitingRoomCreateQuery {
-  player: string;
-  pw?: string;
-  room: string;
+export interface RoomEntry {
+  playerId: number;
+  roomName: string;
 }
 
 export interface WaitingRoomAccessState {

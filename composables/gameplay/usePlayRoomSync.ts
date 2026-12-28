@@ -1,157 +1,60 @@
 import type { Ref } from "vue";
-import type { FetchError } from "ofetch";
-import type {
-  BoardViewState,
-  GameRoomApiResponse,
-  GameRoomSyncResponse,
-  GameState,
-  PlayQuery,
-} from "~/utils/types";
+import type { BoardAlert, GameState, PlayQuery } from "~/utils/types";
+import type { GameplayCommand } from "~/utils/gameplay/commands/types";
 import { useRealtimeRoom } from "~/composables/gameplay/useRealtimeRoom";
-import { createBoardViewState } from "~/utils/gameplay/bootstrap";
-import { createGameStatePatch, getGameplaySyncSignature } from "~/utils/gameplay/sync";
-
-interface PlayRoomSyncApi {
-  getGameRoom: (payload: { room: string }) => Promise<GameRoomApiResponse>;
-  updateGameRoom: (
-    payload: Parameters<ReturnType<typeof useDatabaseApi>["updateGameRoom"]>[0],
-  ) => Promise<GameRoomSyncResponse>;
-}
+import { createCommandQueue } from "~/utils/gameplay/commands/queue";
+import { conflictRoom, requestErrorMessage } from "~/utils/request-error";
 
 interface UsePlayRoomSyncOptions {
-  api: PlayRoomSyncApi;
-  boardState: Ref<BoardViewState | null>;
-  currentRoom: Ref<GameState | null>;
-  mutationNonce: Ref<number>;
-  normalizedRoomKey: Ref<string>;
-  playerId: Ref<number>;
+  api: Pick<ReturnType<typeof useDatabaseApi>, "getGame" | "sendCommand">;
   playQuery: Ref<PlayQuery>;
-  roomState: Ref<GameRoomApiResponse | null | undefined>;
-  toast: ReturnType<typeof useToast>;
+  pushAlert: (message: string, tone?: BoardAlert["tone"]) => void;
+  roomState: Ref<GameState | null | undefined>;
 }
 
-function getRoomFromResponse(response: GameRoomApiResponse): GameState | null {
-  return Array.isArray(response) && response[0] ? response[0] : null;
-}
+export function usePlayRoomSync({ api, playQuery, pushAlert, roomState }: UsePlayRoomSyncOptions) {
+  const seat = computed(() => ({ playerId: playQuery.value.id, room: playQuery.value.room }));
 
-function extractConflictRoom(error: unknown) {
-  const fetchError = error as FetchError<GameRoomSyncResponse>;
-  return fetchError?.data?.room ?? null;
-}
-
-export function usePlayRoomSync(options: UsePlayRoomSyncOptions) {
-  const isApplyingAuthoritativeState = ref(false);
-
-  async function applyAuthoritativeRoom(room: GameState | null) {
-    isApplyingAuthoritativeState.value = true;
-    options.roomState.value = room ? [room] : false;
-    await nextTick();
-    isApplyingAuthoritativeState.value = false;
-  }
-
-  function getRoomSignature(room: GameState | null) {
-    if (!room || !options.normalizedRoomKey.value || options.playerId.value <= 0) {
-      return null;
-    }
-
-    return getGameplaySyncSignature(createBoardViewState(room, options.playQuery.value));
-  }
-
-  async function fetchLatestRoom() {
-    const response = await options.api.getGameRoom({ room: options.normalizedRoomKey.value });
-    const nextRoom = getRoomFromResponse(response);
-    const currentSignature = getRoomSignature(options.currentRoom.value);
-    const nextSignature = getRoomSignature(nextRoom);
-
-    if (
-      nextRoom &&
-      (!options.currentRoom.value ||
-        options.currentRoom.value.last_updated !== nextRoom.last_updated ||
-        currentSignature !== nextSignature)
-    ) {
-      await applyAuthoritativeRoom(nextRoom);
-      return;
-    }
-
-    if (!nextRoom && options.currentRoom.value) {
-      await applyAuthoritativeRoom(null);
-    }
-  }
-
-  async function reloadRoom() {
-    try {
-      await fetchLatestRoom();
-    } catch (refreshError) {
-      console.error("[play] Failed to refresh the game room.", refreshError);
-      options.toast.add({
-        title: "Unable to refresh room",
-        description: "The latest game state could not be loaded from the server.",
-        color: "error",
-        icon: "i-lucide-octagon-alert",
-      });
+  /** A slow poll can finish after a newer move, so never step back to an older table. */
+  function applyRoom(room: GameState) {
+    if ((room.last_updated ?? 0) >= (roomState.value?.last_updated ?? 0)) {
+      roomState.value = room;
     }
   }
 
   const realtimeRoom = useRealtimeRoom({
-    enabled: computed(() => Boolean(options.normalizedRoomKey.value && options.playerId.value > 0)),
-    fetchLatest: fetchLatestRoom,
-    pushUpdate: options.api.updateGameRoom,
-    room: options.normalizedRoomKey,
+    enabled: computed(() => Boolean(seat.value.room && seat.value.playerId > 0)),
+    fetchLatest: async () => applyRoom(await api.getGame(seat.value)),
+    room: computed(() => seat.value.room),
   });
 
-  async function persistBoardState() {
-    if (!options.boardState.value || !options.normalizedRoomKey.value) {
-      return;
-    }
-
+  async function reloadRoom() {
     try {
-      const response = await realtimeRoom.pushStateUpdate({
-        data: createGameStatePatch(options.boardState.value),
-        expectedLastUpdated: options.currentRoom.value?.last_updated,
-        playerId: options.playerId.value,
-        room: options.normalizedRoomKey.value,
-        transport: "polling",
-      });
-
-      if (response?.room) {
-        await applyAuthoritativeRoom(response.room);
-      }
-    } catch (persistError) {
-      const conflictRoom = extractConflictRoom(persistError);
-
-      if (conflictRoom) {
-        console.warn("[play] Room update conflict. Applying authoritative state.", persistError);
-        await applyAuthoritativeRoom(conflictRoom);
-        options.toast.add({
-          title: "Room updated by another player",
-          description: "Your view has been refreshed to the latest shared game state.",
-          color: "warning",
-          icon: "i-lucide-refresh-cw",
-        });
-        return;
-      }
-
-      console.error("[play] Failed to persist board state.", persistError);
-      options.toast.add({
-        title: "Unable to sync game state",
-        description: "Your action was applied locally, but the shared room could not be updated.",
-        color: "error",
-        icon: "i-lucide-octagon-alert",
-      });
+      await realtimeRoom.pullLatest("manual");
+    } catch (error) {
+      pushAlert(requestErrorMessage(error, "The latest game state could not be loaded."), "error");
     }
   }
 
-  watch(options.mutationNonce, (nextMutation, previousMutation) => {
-    if (
-      nextMutation === previousMutation ||
-      nextMutation === 0 ||
-      isApplyingAuthoritativeState.value
-    ) {
-      return;
+  async function deliver(command: GameplayCommand): Promise<boolean> {
+    try {
+      const response = await api.sendCommand({ ...seat.value, command });
+      applyRoom(response.room);
+      response.alerts.forEach((alert) => pushAlert(alert.message, alert.tone));
+      return true;
+    } catch (error) {
+      const latestRoom = conflictRoom(error);
+      if (latestRoom) applyRoom(latestRoom);
+      console.error("[play] Game command failed.", { command: command.type, error });
+      pushAlert(
+        requestErrorMessage(error, "Your move could not be sent. Try again."),
+        latestRoom ? "warning" : "error",
+      );
+      return false;
     }
+  }
 
-    void persistBoardState();
-  });
+  const { send: sendCommand } = createCommandQueue(deliver);
 
   onBeforeUnmount(() => {
     if (realtimeRoom.status.value !== "disabled") {
@@ -159,8 +62,5 @@ export function usePlayRoomSync(options: UsePlayRoomSyncOptions) {
     }
   });
 
-  return {
-    realtimeRoom,
-    reloadRoom,
-  };
+  return { realtimeRoom, reloadRoom, sendCommand };
 }

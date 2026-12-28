@@ -1,10 +1,11 @@
 import type { BoardViewState, GameEvent, GameEventBystanderKey } from "../../types";
 import { toTurnActionName } from "../../types";
-import { cardIndex, cardsIndexName, getPrimaryCharacter } from "../core";
+import { cardsIndexName, getPrimaryCharacter } from "../core";
 import { createResolutionEvent } from "../events";
 import { cycleCleanse, incrementTurn } from "../turn-cycle";
 import { applyDamage } from "./damage";
 import { applyAdvancedDeaths, resolveDeathChoice } from "./death";
+import { handleFelixChoice } from "./felix";
 import {
   checkTopCardForHouses,
   clearCurrentEvent,
@@ -17,7 +18,6 @@ import {
   getCurrentEvent,
   getPlayerById,
   maybeRewardHermione,
-  maybeTriggerLockhart,
   type PushAlert,
   type RuleResult,
   viewerPlayer,
@@ -110,10 +110,6 @@ function handleWizardsDuelChoice(
       attacker: event.instigator ? getPlayerById(state, event.instigator.id) : null,
       source: "wizards_duel",
     });
-    applyAdvancedDeaths(state);
-    if (isDeathPhase(state)) {
-      return { handled: true };
-    }
     const instigator = event.instigator ? getPlayerById(state, event.instigator.id) : null;
     const loser =
       typeof event.target[0] === "number" ? getPlayerById(state, event.target[0]) : null;
@@ -128,6 +124,7 @@ function handleWizardsDuelChoice(
       );
     }
     state.turnCycle = cycleCleanse(state.turnCycle, state.players, state.turn);
+    applyAdvancedDeaths(state);
     return { handled: true };
   }
 
@@ -145,7 +142,6 @@ function handleWizardsDuelChoice(
   state.deck = deck;
   reaction.cards = [];
   maybeRewardHermione(state, player);
-  maybeTriggerLockhart(state, player);
 
   const defender = event.instigator ? getPlayerById(state, event.instigator.id) : null;
   if (!defender) {
@@ -175,74 +171,6 @@ function handleWizardsDuelChoice(
     "subtle",
   );
   state.events.push(duelEvent);
-  return { handled: true };
-}
-
-function handleFelixChoice(
-  state: BoardViewState,
-  action: string,
-  pushAlert: PushAlert,
-): RuleResult {
-  const instigator = state.players.find((player) => player.id === state.turn);
-  if (!instigator) {
-    return { handled: false };
-  }
-
-  if (action === "cancel") {
-    clearCurrentEvent(state);
-    state.turnCycle.phase = "selected";
-    state.turnCycle.felix = [];
-    return { handled: true };
-  }
-
-  if (action !== "shoot") {
-    return { handled: false };
-  }
-
-  if (state.turnCycle.felix.length === 0) {
-    pushAlert("Choose at least one player before using Felix Felicis.", "warning");
-    return { handled: true };
-  }
-
-  const deck = cloneDeckState(state);
-  const targets =
-    state.turnCycle.felix.length === 2
-      ? [state.turnCycle.felix[0], state.turnCycle.felix[1]]
-      : [state.turnCycle.felix[0], state.turnCycle.felix[0]];
-
-  for (const target of targets) {
-    if (target && getPrimaryCharacter(target)) {
-      applyDamage(state, target, 1, { attacker: instigator, source: "stupefy" });
-    }
-  }
-
-  for (const selectedCard of state.turnCycle.cards) {
-    const handIndex = cardIndex(instigator.hand, selectedCard);
-    if (handIndex === -1) {
-      continue;
-    }
-
-    const [discardedCard] = instigator.hand.splice(handIndex, 1);
-    if (discardedCard && discardedCard.name !== "felix_felicis") {
-      deck.serveCard(discardedCard);
-    }
-  }
-
-  clearCurrentEvent(state);
-  applyAdvancedDeaths(state);
-  state.deck = deck;
-  state.events.unshift(
-    createResolutionEvent(
-      state.turnCycle.felix.length === 2
-        ? `${getPrimaryCharacter(state.turnCycle.felix[0]!)?.shortName || ""} and ${getPrimaryCharacter(state.turnCycle.felix[1]!)?.shortName || ""} were both shot by Felix-fortified Stupefy.`
-        : `${getPrimaryCharacter(state.turnCycle.felix[0]!)?.shortName || ""} was shot by Felix-fortified Stupefy.`,
-      [instigator.id],
-      state.turnCycle.felix.length === 2
-        ? `${getPrimaryCharacter(state.turnCycle.felix[0]!)?.shortName || ""} and ${getPrimaryCharacter(state.turnCycle.felix[1]!)?.shortName || ""} were both shot by ${getPrimaryCharacter(instigator)?.shortName || instigator.name}'s Felix-fortified Stupefy.`
-        : `${getPrimaryCharacter(state.turnCycle.felix[0]!)?.shortName || ""} was shot by ${getPrimaryCharacter(instigator)?.shortName || instigator.name}'s Felix-fortified Stupefy.`,
-    ),
-  );
-  state.turnCycle = cycleCleanse(state.turnCycle, state.players, state.turn);
   return { handled: true };
 }
 
@@ -314,6 +242,32 @@ function handleFiendfyreChoice(state: BoardViewState, action: string): RuleResul
   return { handled: true };
 }
 
+function handleAttackChoice(
+  state: BoardViewState,
+  action: string,
+  actionIndex: number,
+  pushAlert: PushAlert,
+): RuleResult {
+  const attack = state.turnCycle.action;
+  if (!resolveProtectionChoice(state, action, actionIndex, pushAlert)) {
+    return { handled: false };
+  }
+
+  // Close the attack for this target before any death prompt, so it is answered exactly once.
+  if (attack === "stupefy") {
+    finishEventForPlayer(state, resolveStupefyResolution(state, action));
+  } else {
+    finishEventForPlayer(
+      state,
+      null,
+      attack === "garroting_gas" ? "The gas is cleared." : "The Dementors have passed.",
+    );
+  }
+
+  applyAdvancedDeaths(state);
+  return { handled: true };
+}
+
 function handleRulePopupChoice(
   state: BoardViewState,
   action: string,
@@ -326,9 +280,6 @@ function handleRulePopupChoice(
   if (!event || !player) {
     return { handled: false };
   }
-
-  const reaction = ensureReactionState(state, state.playerId);
-  reaction.choice = action;
 
   if (isDeathPhase(state)) {
     return resolveDeathChoice(state, action);
@@ -345,39 +296,10 @@ function handleRulePopupChoice(
   }
 
   switch (state.turnCycle.action) {
-    case "stupefy": {
-      const resolved = resolveProtectionChoice(state, action, actionIndex, pushAlert);
-      if (!resolved) {
-        return { handled: action === "takeHit" };
-      }
-
-      applyAdvancedDeaths(state);
-      if (isDeathPhase(state)) {
-        return { handled: true };
-      }
-      finishEventForPlayer(state, resolveStupefyResolution(state, action));
-      return { handled: true };
-    }
+    case "stupefy":
     case "garroting_gas":
-    case "dementors": {
-      const resolved = resolveProtectionChoice(state, action, actionIndex, pushAlert);
-      if (!resolved) {
-        return { handled: action === "takeHit" };
-      }
-
-      applyAdvancedDeaths(state);
-      if (isDeathPhase(state)) {
-        return { handled: true };
-      }
-      finishEventForPlayer(
-        state,
-        null,
-        state.turnCycle.action === "garroting_gas"
-          ? "The gas is cleared."
-          : "The Dementors have passed.",
-      );
-      return { handled: true };
-    }
+    case "dementors":
+      return handleAttackChoice(state, action, actionIndex, pushAlert);
     case "wizards_duel":
       return handleWizardsDuelChoice(state, action, pushAlert);
     case "felix":

@@ -1,6 +1,6 @@
 import type { BoardViewState, GameCard, PlayerState } from "../../types";
 import { getPrimaryCharacter } from "../core";
-import { createResolutionEvent } from "../events";
+import { createResolutionEvent, promptFor } from "../events";
 import { hasPower } from "../powers";
 import { applyDamage } from "./damage";
 import {
@@ -10,37 +10,28 @@ import {
   discardCards,
   ensureReactionState,
   getCurrentEvent,
+  getPlayerById,
   maybeRewardHermione,
-  maybeTriggerLockhart,
   type PushAlert,
   viewerPlayer,
 } from "./shared";
 
 function isProtegoCard(player: PlayerState, cardName: string) {
-  const character = getPrimaryCharacter(player)?.fileName;
-
-  switch (character) {
-    case "luna_lovegood":
-      return true;
-    case "ginny_weasley":
-      return cardName === "stupefy" || cardName === "protego";
-    default:
-      return cardName === "protego";
-  }
+  if (hasPower(player, "luna_lovegood") || cardName === "protego") return true;
+  return hasPower(player, "ginny_weasley") && cardName === "stupefy";
 }
 
 function isStupefyCard(player: PlayerState, cards: GameCard[]) {
-  const character = getPrimaryCharacter(player)?.fileName;
+  const [card] = cards;
+  if (cards.length !== 1 || !card) return false;
+  return card.name === "stupefy" || (hasPower(player, "ginny_weasley") && card.name === "protego");
+}
 
-  if (cards.length !== 1) {
-    return false;
-  }
-
-  if (character === "ginny_weasley") {
-    return cards[0]?.name === "stupefy" || cards[0]?.name === "protego";
-  }
-
-  return cards[0]?.name === "stupefy";
+/** Mundungus needs a Slytherin card whatever house he, or whoever copied him, belongs to. */
+function hidingHouses(state: BoardViewState, player: PlayerState, action: string): string[] {
+  if (action === "mundungusHide") return ["S"];
+  const house = determineHouse(player, state);
+  return action === "invisibilityHide" ? ["H", "S", "G", "R"].filter((h) => h !== house) : [house];
 }
 
 function resolveProtectionChoice(
@@ -62,7 +53,8 @@ function resolveProtectionChoice(
   switch (action) {
     case "takeHit": {
       applyDamage(state, player, 1, {
-        attacker: event.instigator as typeof player | undefined,
+        // Events keep a copy of the attacker, so take the real one: Draco steals from their hand.
+        attacker: event.instigator && getPlayerById(state, event.instigator.id),
         source: state.turnCycle.action,
       });
       return true;
@@ -73,12 +65,11 @@ function resolveProtectionChoice(
         return false;
       }
 
-      const requiredCards = hasPower(
-        event.instigator as typeof player | undefined,
-        "bellatrix_lestrange",
-      )
-        ? 2
-        : 1;
+      // Her card covers her Stupefy only, so one Protego still stops her Garroting Gas.
+      const requiredCards =
+        state.turnCycle.action === "stupefy" && hasPower(event.instigator, "bellatrix_lestrange")
+          ? 2
+          : 1;
 
       if (reaction.cards.length !== requiredCards) {
         pushAlert(
@@ -100,7 +91,6 @@ function resolveProtectionChoice(
       state.deck = deck;
       reaction.cards = [];
       maybeRewardHermione(state, player);
-      maybeTriggerLockhart(state, player);
       return true;
     }
     case "playStupefy": {
@@ -114,25 +104,20 @@ function resolveProtectionChoice(
       state.deck = deck;
       reaction.cards = [];
       maybeRewardHermione(state, player);
-      maybeTriggerLockhart(state, player);
       return true;
     }
     case "houseHide":
-    case "invisibilityHide": {
-      const allowedHouses =
-        action === "invisibilityHide"
-          ? ["H", "S", "G", "R"].filter((house) => house !== determineHouse(player, state))
-          : [determineHouse(player, state)];
-      const result = checkTopCardForHouses(state, allowedHouses);
+    case "invisibilityHide":
+    case "mundungusHide": {
+      const result = checkTopCardForHouses(state, hidingHouses(state, player, action));
 
       state.deck = result.deck;
 
       if (result.gotIt) {
-        pushAlert(`Hooray! You drew a ${result.house}, and the spell missed.`, "info");
         return true;
       }
 
-      const options = event.popup?.options ?? [];
+      const options = promptFor(event, player.id)?.options ?? [];
       options.splice(actionIndex, 1);
       pushAlert(`Bummer! You drew a ${result.house}.`, "warning");
       return false;
@@ -161,6 +146,12 @@ function resolveStupefyResolution(state: BoardViewState, lastAction: string) {
         "You have successfully hidden and the spell missed.",
         [subject.id],
         `${subjectName} hid in a vanishing cabinet and ${instigatorName}'s Stupefy missed.`,
+      );
+    case "mundungusHide":
+      return createResolutionEvent(
+        "You have successfully hidden and the spell missed.",
+        [subject.id],
+        `${subjectName} slipped away and ${instigatorName}'s Stupefy missed.`,
       );
     case "takeHit":
       return createResolutionEvent(

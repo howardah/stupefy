@@ -1,11 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import {
-  areAllPlayersReady,
-  ensureReadyMap,
-  normalizeGameRoom,
-  playersForGame,
-  prunePresence,
-} from "./lifecycle";
+import { areAllPlayersReady, ensureReadyMap, playersForGame, prunePresence } from "./lifecycle";
+import { toPublicRoom } from "./public-room";
 
 describe("waiting-room lifecycle helpers", () => {
   test("prunePresence removes stale sessions and preserves active ones", () => {
@@ -16,7 +11,7 @@ describe("waiting-room lifecycle helpers", () => {
       active: { fresh: "fresh", stale: "stale" },
       activeUpdatedAt: { fresh: 19_000, stale: 1_000 },
       chat: [],
-      password: false,
+      passwordHash: false,
       players: [{ id: 11, name: "Ada" }],
       roomName: "Table",
     });
@@ -30,7 +25,7 @@ describe("waiting-room lifecycle helpers", () => {
   test("ensureReadyMap and areAllPlayersReady align with the player list", () => {
     const room = {
       chat: [],
-      password: false as const,
+      passwordHash: false as const,
       players: [
         { id: 11, name: "Ada" },
         { id: 22, name: "Bea" },
@@ -44,10 +39,10 @@ describe("waiting-room lifecycle helpers", () => {
     expect(areAllPlayersReady({ ...room, ready: { "11": true, "22": true } })).toBe(true);
   });
 
-  test("playersForGame and normalizeGameRoom prepare runtime-safe state", () => {
+  test("playersForGame gives every player an empty seat", () => {
     const players = playersForGame({
       chat: [],
-      password: false as const,
+      passwordHash: false as const,
       players: [{ id: 11, name: "Ada" }],
       roomName: "Table",
     });
@@ -62,25 +57,19 @@ describe("waiting-room lifecycle helpers", () => {
         tableau: [],
       },
     ]);
+  });
 
-    expect(normalizeGameRoom(null)).toBeNull();
-    expect(
-      normalizeGameRoom({
-        deck: { cards: [], discards: [] },
-        players,
-        turn: 11,
-        turnCycle: {
-          action: "",
-          cards: [],
-          draw: 2,
-          felix: [],
-          hotseat: -1,
-          phase: "initial",
-          shots: 1,
-          used: [],
-        },
-        turnOrder: [11],
-      })?.status,
-    ).toBe("active");
+  test("toPublicRoom leaves out the password hash, session ids and player tokens", () => {
+    const room = toPublicRoom({
+      active: { "session-a": 11, "session-b": 11 },
+      chat: [],
+      passwordHash: "scrypt$SECRET",
+      players: [{ id: 11, name: "Ada" }],
+      roomName: "Table",
+      tokenHashes: { "11": "SECRET" },
+    });
+
+    expect(room).toMatchObject({ activePlayerIds: [11], hasPassword: true });
+    expect(JSON.stringify(room)).not.toMatch(/SECRET|session-/);
   });
 });

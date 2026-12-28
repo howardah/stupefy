@@ -1,83 +1,62 @@
 import type {
-  GameRoomApiResponse,
-  GameRoomSyncRequest,
-  GameRoomSyncResponse,
+  GameCommandResponse,
+  GameState,
   OpenWaitingRoomSummary,
-  WaitingChatMessage,
-  WaitingRoomApiResponse,
+  PublicWaitingRoom,
+  RoomEntry,
 } from "~/utils/types";
+import type { GameplayCommand } from "~/utils/gameplay/commands/types";
+import { requestErrorMessage } from "~/utils/request-error";
+
+interface EntryBody {
+  player: string;
+  pw?: string;
+  room: string;
+}
+
+/** Names the seat. The matching session cookie, sent by the browser, is what proves it. */
+interface Seat {
+  playerId: number;
+  room: string;
+}
 
 export function useDatabaseApi() {
+  // Passes the browser's cookies along when a page is rendered on the server.
+  const fetcher = useRequestFetch() as typeof $fetch;
+
   async function request<T>(path: string, options?: Parameters<typeof $fetch<T>>[1]) {
     try {
-      return await $fetch<T>(path, options);
+      return (await fetcher<T>(path, options)) as T;
     } catch (error) {
-      console.error(`[useDatabaseApi] Request failed: ${path}`, error);
+      // The error object holds the request body, which can include a room password.
+      const reason = requestErrorMessage(error, "Unknown error.");
+      console.error(`[useDatabaseApi] Request failed: ${path}`, reason);
       throw error;
     }
   }
 
-  const createRoom = (params: { player: string; pw?: string; room: string }) =>
-    request<WaitingRoomApiResponse>("/database/wait/create/", { params });
-
-  const getWaitingRoom = (params: { id: number | string; key: string; room: string }) =>
-    request<WaitingRoomApiResponse>("/database/wait/get/", { params });
-
-  const joinRoom = (params: { player: string; pw?: string; room: string }) =>
-    request<WaitingRoomApiResponse>("/database/wait/join/", { params });
-
-  const getOpenRooms = () => request<OpenWaitingRoomSummary[]>("/database/wait/open/");
-
-  const updateActive = (body: { playerId: number | string; room: string; sessionId: string }) =>
-    request<WaitingRoomApiResponse>("/database/wait/active/", {
-      body,
-      method: "POST",
-    });
-
-  const removeActive = (body: { room: string; sessionId: string }) =>
-    request<WaitingRoomApiResponse>("/database/wait/active/", {
-      body,
-      method: "DELETE",
-    });
-
-  const addChat = (body: { newChat: WaitingChatMessage; room: string }) =>
-    request<WaitingRoomApiResponse>("/database/wait/chat/", {
-      body,
-      method: "POST",
-    });
-
-  const setReady = (body: { playerId: number | string; ready: boolean; room: string }) =>
-    request<WaitingRoomApiResponse>("/database/wait/ready/", {
-      body,
-      method: "POST",
-    });
-
-  const startGame = (body: { room: string }) =>
-    request<GameRoomApiResponse>("/database/wait/start/", {
-      body,
-      method: "POST",
-    });
-
-  const getGameRoom = (params: { room: string }) =>
-    request<GameRoomApiResponse>("/database/players/", { params });
-
-  const updateGameRoom = (body: GameRoomSyncRequest) =>
-    request<GameRoomSyncResponse>("/database/players/update/", {
-      body,
-      method: "POST",
-    });
+  const post = <T>(path: string, body: object) => request<T>(path, { body, method: "POST" });
 
   return {
-    addChat,
-    createRoom,
-    getGameRoom,
-    getOpenRooms,
-    getWaitingRoom,
-    joinRoom,
-    removeActive,
-    setReady,
-    startGame,
-    updateGameRoom,
-    updateActive,
+    addChat: (body: Seat & { text: string }) =>
+      post<PublicWaitingRoom>("/database/wait/chat/", body),
+    createRoom: (body: EntryBody) => post<RoomEntry>("/database/wait/create/", body),
+    getGame: (params: Seat) => request<GameState>("/database/players/", { params }),
+    getOpenRooms: () => request<OpenWaitingRoomSummary[]>("/database/wait/open/"),
+    getWaitingRoom: (params: Seat) => request<PublicWaitingRoom>("/database/wait/get/", { params }),
+    joinRoom: (body: EntryBody) => post<RoomEntry>("/database/wait/join/", body),
+    leaveRoom: (body: Seat) => post<{ left: boolean }>("/database/wait/leave/", body),
+    removeActive: (body: Seat & { sessionId: string }) =>
+      request<PublicWaitingRoom>("/database/wait/active/", { body, method: "DELETE" }),
+    removePlayer: (body: Seat & { targetId: number }) =>
+      post<PublicWaitingRoom>("/database/wait/remove/", body),
+    reopenRoom: (body: Seat) => post<PublicWaitingRoom>("/database/wait/rematch/", body),
+    sendCommand: (body: Seat & { command: GameplayCommand }) =>
+      post<GameCommandResponse>("/database/players/command/", body),
+    setReady: (body: Seat & { ready: boolean }) =>
+      post<PublicWaitingRoom>("/database/wait/ready/", body),
+    startGame: (body: Seat) => post<{ started: boolean }>("/database/wait/start/", body),
+    updateActive: (body: Seat & { sessionId: string }) =>
+      post<PublicWaitingRoom>("/database/wait/active/", body),
   };
 }

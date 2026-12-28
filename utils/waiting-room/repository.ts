@@ -1,86 +1,70 @@
-import type { Collection, MongoClient } from "mongodb";
-import type { GameState, WaitingRoomState } from "../types";
-import { createMongoClient } from "../mongo-client";
-import { parseGameState, parseWaitingRoomState } from "../parsers";
+import type { WaitingRoomState } from "../types";
+import { parseWaitingRoomState } from "../parsers";
 import { normalizeRoomKey } from "../room";
-import { normalizeGameRoom, prunePresence } from "./lifecycle";
+import { RoomError } from "../room-error";
+import { isWaitingRoomAvailable } from "../room-lifecycle";
+import { getDatabase } from "../storage/database";
+import { purgeTime } from "../storage/purge-time";
+import { prunePresence } from "./lifecycle";
 
-const ROOM_DOCUMENT_FILTER = { _id: 0 };
-type WaitingRoomRecord = WaitingRoomState & { _id: number };
-type GameRoomRecord = GameState & { _id: number };
+const MAX_WRITE_ATTEMPTS = 10;
 
-async function withClient<T>(runner: (client: MongoClient) => Promise<T>): Promise<T> {
-  const client = createMongoClient();
-
-  try {
-    await client.connect();
-    return await runner(client);
-  } finally {
-    await client.close();
-  }
+function parseRoom(state: unknown): WaitingRoomState | null {
+  const room = parseWaitingRoomState(state);
+  return room ? prunePresence(room) : null;
 }
 
-async function getWaitingCollection(
-  client: MongoClient,
+async function readWaitingRoom(room: string): Promise<WaitingRoomState | null> {
+  const { waitingRooms } = await getDatabase();
+  return parseRoom(await waitingRooms.find(normalizeRoomKey(room)));
+}
+
+async function readOpenWaitingRooms(): Promise<WaitingRoomState[]> {
+  const { waitingRooms } = await getDatabase();
+  return (await waitingRooms.listOpen()).map(parseRoom).filter((room) => room !== null);
+}
+
+/**
+ * Saves only over the copy the change was based on (`previous`, or null for a room that did not
+ * exist). Returns null when someone else saved first.
+ */
+async function saveWaitingRoom(
   room: string,
-): Promise<Collection<WaitingRoomRecord>> {
-  return client.db("waiting_room").collection<WaitingRoomRecord>(normalizeRoomKey(room));
-}
-
-async function getGameCollection(
-  client: MongoClient,
-  room: string,
-): Promise<Collection<GameRoomRecord>> {
-  return client.db("stupefy").collection<GameRoomRecord>(normalizeRoomKey(room));
-}
-
-async function listWaitingCollectionNames(client: MongoClient): Promise<string[]> {
-  const collections = await client.db("waiting_room").listCollections().toArray();
-  return collections
-    .map((collection) => collection.name)
-    .filter((name): name is string => typeof name === "string" && name.length > 0);
-}
-
-async function readWaitingRoom(
-  client: MongoClient,
-  room: string,
-): Promise<WaitingRoomState | null> {
-  const collection = await getWaitingCollection(client, room);
-  const parsed = parseWaitingRoomState(await collection.findOne(ROOM_DOCUMENT_FILTER));
-  return parsed ? prunePresence(parsed) : null;
-}
-
-async function writeWaitingRoom(
-  client: MongoClient,
-  room: string,
+  previous: WaitingRoomState | null,
   nextState: WaitingRoomState,
+): Promise<WaitingRoomState | null> {
+  const { waitingRooms } = await getDatabase();
+  const revision = (previous?.revision ?? 0) + 1;
+  const next = { ...prunePresence(nextState), revision };
+  const record = {
+    isOpen: isWaitingRoomAvailable(next) && !next.passwordHash,
+    key: normalizeRoomKey(room),
+    purgeAt: purgeTime(next.expiresAt),
+    state: next,
+    version: revision,
+  };
+
+  const saved = previous
+    ? await waitingRooms.replace(record, previous.revision ?? 0)
+    : await waitingRooms.insert(record);
+  return saved ? next : null;
+}
+
+/** Applies a change to the latest copy of a room, starting over if someone else saves first. */
+async function updateWaitingRoom(
+  room: string,
+  change: (current: WaitingRoomState | null) => WaitingRoomState | Promise<WaitingRoomState>,
 ): Promise<WaitingRoomState> {
-  const collection = await getWaitingCollection(client, room);
-  const pruned = prunePresence(nextState);
+  for (let attempt = 0; attempt < MAX_WRITE_ATTEMPTS; attempt += 1) {
+    const current = await readWaitingRoom(room);
+    const next = await change(current);
+    if (next === current) return current;
 
-  // Remove _id from pruned to avoid conflict during update
-  const { _id, ...updateData } = pruned;
+    const saved = await saveWaitingRoom(room, current, next);
+    if (saved) return saved;
+  }
 
-  await collection.updateOne(
-    ROOM_DOCUMENT_FILTER,
-    { $set: updateData, $setOnInsert: { _id: 0 } },
-    { upsert: true },
-  );
-  return pruned;
+  throw new RoomError(409, "The room is busy. Try again.");
 }
 
-async function readGameRoom(client: MongoClient, room: string): Promise<GameState | null> {
-  const collection = await getGameCollection(client, room);
-  const parsed = parseGameState(await collection.findOne(ROOM_DOCUMENT_FILTER));
-  return normalizeGameRoom(parsed);
-}
-
-export {
-  getGameCollection,
-  getWaitingCollection,
-  listWaitingCollectionNames,
-  readGameRoom,
-  readWaitingRoom,
-  withClient,
-  writeWaitingRoom,
-};
+export { readOpenWaitingRooms, readWaitingRoom, saveWaitingRoom, updateWaitingRoom };

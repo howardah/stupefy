@@ -1,47 +1,62 @@
 import type {
   GameEventBystanderKey,
   GameEvent,
-  GameplayTarget,
   PlayerState,
   PopupOption,
   PopupState,
 } from "../types";
-import { cardsIncludeName, getPrimaryCharacter, titleCase } from "./core";
+import { cardDisplayName } from "./card-names";
+import { cardsIncludeName, isAlive } from "./core";
 import { canUseHideCards, ignoresOpposingTableau } from "./powers";
 
-export function eventIndex(events: GameEvent[], message: string): number {
-  return events.findIndex((event) => event.popup?.message?.includes(message));
+export function isResolutionEvent(event: GameEvent | null | undefined): boolean {
+  return event?.cardType === "resolution";
 }
 
-export function getPopupState(events: GameEvent[] | undefined, playerId: number): PopupState {
-  if (events?.[0]) {
-    const firstEvent = events[0];
+export function isMollyPrompt(event: GameEvent | null | undefined): boolean {
+  return Boolean(event?.popup?.options.some((option) => option.function === "molly"));
+}
 
-    if (firstEvent.target.includes(playerId) && firstEvent.popup) {
-      return {
-        ...firstEvent.popup,
-        canDismiss: true,
-      };
-    }
+/** The prompt one target has to answer. Some targets have an extra option of their own. */
+export function promptFor(event: GameEvent, playerId: number): PopupState | undefined {
+  if (!event.target.includes(playerId)) return undefined;
+  return event[`popup-${playerId}`] ?? event.popup;
+}
 
-    const bystanderKey: GameEventBystanderKey = `bystanders-${playerId}`;
-    const bystanderPopup = firstEvent[bystanderKey];
-    if (bystanderPopup && typeof bystanderPopup === "object") {
-      return {
-        ...bystanderPopup,
-        canDismiss: false,
-      };
-    }
+function getPromptHint(event: GameEvent, popup: PopupState): string {
+  if (isMollyPrompt(event)) return "Choose another player's character, or skip.";
 
-    if (firstEvent.bystanders) {
-      return {
-        ...firstEvent.bystanders,
-        canDismiss: false,
-      };
-    }
+  const options = popup.options.map((option) => option.function);
+  if (options.includes("playProtego") || options.includes("playStupefy")) {
+    return "To defend, select a card from your hand first, then choose an option.";
+  }
+  if (options.includes("duel")) {
+    return "To fight back, select a Stupefy from your hand first, then choose an option.";
   }
 
-  return { canDismiss: true, message: "", options: [] };
+  switch (event.cardType) {
+    case "azkaban":
+      return "Choose the draw pile to draw a card.";
+    case "diagon_alley":
+      return "Choose a card on the table to take it.";
+    case "felix_felicis":
+      return "Choose one or two characters, then an option.";
+    default:
+      return "Choose what happens next.";
+  }
+}
+
+/** The open prompt as this player should see it. Results are not prompts; they go to the log. */
+export function getPopupState(events: GameEvent[] | undefined, playerId: number): PopupState {
+  const event = events?.find((entry) => !isResolutionEvent(entry));
+  if (!event) return { message: "", options: [] };
+
+  const prompt = promptFor(event, playerId);
+  if (prompt) return { ...prompt, hint: getPromptHint(event, prompt), isBystander: false };
+
+  const bystanderKey: GameEventBystanderKey = `bystanders-${playerId}`;
+  const popup = event[bystanderKey] ?? event.bystanders;
+  return popup ? { ...popup, isBystander: true } : { message: "", options: [] };
 }
 
 export function createResolutionEvent(
@@ -70,33 +85,10 @@ export function createResolutionEvent(
   return event;
 }
 
-export function resolveSystemEvent(
-  key: string,
-  turnOrder: number[],
-  resolutionText = "",
-): GameEvent | false {
-  const targets = [...turnOrder];
-
-  switch (key) {
-    case "stupefy":
-      return createResolutionEvent(resolutionText, targets);
-    case "diagon_alley":
-      return createResolutionEvent("Everyone‘s taken their card.", targets);
-    case "garroting_gas":
-      return createResolutionEvent("The Garroting Gas has cleared!", targets);
-    case "dementors":
-      return createResolutionEvent("The Dementors are gone!", targets);
-    default:
-      return false;
-  }
-}
-
 export function deathCheck(players: PlayerState[], deadPlayers: number[]): number[] {
   return players
-    .filter((player) => {
-      const character = getPrimaryCharacter(player);
-      return Boolean(character && character.health === 0 && !deadPlayers.includes(player.id));
-    })
+    .filter((player) => !Array.isArray(player.character))
+    .filter((player) => !isAlive(player) && !deadPlayers.includes(player.id))
     .map((player) => player.id);
 }
 
@@ -117,7 +109,7 @@ export function tableauProblems(cards: PlayerState["tableau"]): string | false {
     if (cardNames.includes(card.name)) {
       if (card.name === "azkaban") return "They are already in Azkaban!";
 
-      return `You can only have one ${titleCase(card.name.replace("_", " "))} Discard your current one first.`;
+      return `You can only have one ${cardDisplayName(card.name)}. Discard your current one first.`;
     }
 
     cardNames.push(card.name);
@@ -140,20 +132,20 @@ export function protegoOptions(
   if (player.power.includes("mundungus_fletcher")) {
     popupOptions.push({
       label: "Try to hide as Mundungus",
-      function: "houseHide",
+      function: "mundungusHide",
     });
   }
 
   if (cardsIncludeName(player.tableau, "vanishing_cabinet")) {
     popupOptions.push({
-      label: "Try to hide in your vanishing cabinet!",
+      label: "Try to hide in your Vanishing Cabinet",
       function: "houseHide",
     });
   }
 
   if (cardsIncludeName(player.tableau, "invisibility_cloak")) {
     popupOptions.push({
-      label: "Try to hide with your invisibility cloak!",
+      label: "Try to hide with your Invisibility Cloak",
       function: "invisibilityHide",
     });
   }
@@ -164,7 +156,7 @@ export function protegoOptions(
   ) {
     popupOptions = [
       {
-        label: "Hide, invisible, in your vanishing cabinet.",
+        label: "Hide, invisible, in your Vanishing Cabinet",
         function: "clearEvent",
       },
     ];
@@ -172,8 +164,3 @@ export function protegoOptions(
 
   return popupOptions;
 }
-
-export const targetTokensForEvent = (event: GameEvent): GameplayTarget[] => {
-  if (event.cardType === "resolution") return [];
-  return [];
-};
