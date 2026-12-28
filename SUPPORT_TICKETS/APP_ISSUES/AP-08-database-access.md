@@ -1,6 +1,6 @@
 # AP-08: Reuse the Database Connection and Store Rooms in One Collection
 
-**Priority:** Low | **Source:** Audit, 2026-12-28
+**Priority:** Medium | **Source:** Audit, 2026-12-28
 
 ## Files affected
 
@@ -17,7 +17,7 @@ Each request opens a new connection, and listing rooms scans every one ever made
 
 - Each open board polls every 3 seconds and each waiting room every 4, with two requests, so connections add up.
 - Each room is its own collection, so expired rooms are never removed.
-- Local requests took about 9 ms. The cost against Atlas was not measured; measure it before prioritising this.
+- Local requests took about 9 ms. The cost against Atlas was not measured. Raised to Medium because [AP-10](./AP-10-database-choice.md) builds on this.
 
 ## Proposed fix
 

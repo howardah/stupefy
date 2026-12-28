@@ -6,7 +6,7 @@ Tickets are grouped by category. For what to work on next, see [TICKET_PRIORITIE
 | --------------------------------------------- | ----- | ---------------------------------------------------- | ---- | ------ |
 | [UI_ISSUES](./UI_ISSUES/index.md)             | UI-\* | Visual design, layout, copy and accessibility        | 5    | 6      |
 | [GAMEPLAY_ISSUES](./GAMEPLAY_ISSUES/index.md) | GP-\* | Rules, turn flow, and freezes or corrupted games     | 3    | 12     |
-| [APP_ISSUES](./APP_ISSUES/index.md)           | AP-\* | Security, syncing, lobby backend, CI and maintenance | 3    | 6      |
+| [APP_ISSUES](./APP_ISSUES/index.md)           | AP-\* | Security, syncing, lobby backend, CI and maintenance | 4    | 6      |
 | [STYLE_ISSUES](./STYLE_ISSUES/index.md)       | SI-\* | Code structure and style guide refactors             | 0    | 7      |
 
 ## Priority levels
