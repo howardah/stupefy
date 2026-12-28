@@ -2,24 +2,35 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:tes
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { openLocalD1 } from "../../fixtures/local-d1";
 import { createPlayerToken, hashToken } from "../auth/credentials";
 import type { WaitingRoomState } from "../types";
 import { startWaitRoomGame } from "../waiting-room/commands";
 import { readWaitingRoom, saveWaitingRoom } from "../waiting-room/repository";
 import { readDatabaseConfig } from "./config";
-import { openDatabase, setDatabase } from "./database";
+import { createD1Database } from "./d1-database";
+import { setDatabase } from "./database";
 import { readGameRoom } from "./game-rooms";
+import { openDatabase } from "./open-database";
 import { CHECK_IN_TTL_MS, type RoomDatabase, type RoomRecord } from "./types";
 
 const directory = await mkdtemp(join(tmpdir(), "stupefy-storage-"));
-afterAll(() => rm(directory, { recursive: true }));
+const localD1 = await openLocalD1();
+afterAll(() => Promise.all([localD1.dispose(), rm(directory, { recursive: true })]));
 
-/** SQLite always runs. The others need a server: see "Testing the databases" in the README. */
+/** SQLite and D1 always run. The others need a server: see "Testing the databases" in the README. */
 const DATABASES = {
+  d1: "d1",
   mongodb: process.env.TEST_MONGO_URL,
   postgres: process.env.TEST_POSTGRES_URL,
   sqlite: `sqlite://${join(directory, "nested", "test.db")}`,
 };
+
+async function open(url: string): Promise<RoomDatabase> {
+  return url === "d1"
+    ? createD1Database(localD1.binding)
+    : openDatabase(readDatabaseConfig({ DATABASE_URL: url }));
+}
 
 function record(changes: Partial<RoomRecord> = {}): RoomRecord {
   return {
@@ -50,7 +61,7 @@ for (const [name, url] of Object.entries(DATABASES)) {
     let database: RoomDatabase;
 
     beforeAll(async () => {
-      database = await openDatabase(readDatabaseConfig({ DATABASE_URL: url }));
+      database = await open(url!);
       setDatabase(database);
     });
     beforeEach(() => database.deleteExpired(Number.MAX_SAFE_INTEGER));
@@ -123,7 +134,7 @@ for (const [name, url] of Object.entries(DATABASES)) {
 
     test("opening it again keeps the rooms", async () => {
       await database.games.insert(record());
-      const second = await openDatabase(readDatabaseConfig({ DATABASE_URL: url }));
+      const second = await open(url!);
       expect(await second.games.find("hall")).not.toBeNull();
       await second.close();
     });
@@ -151,17 +162,22 @@ for (const [name, url] of Object.entries(DATABASES)) {
       expect((await readWaitingRoom(room))?.status).toBe("in-game");
     });
 
-    test("no save is lost between separate processes", async () => {
-      await saveWaitingRoom("Busy Hall", null, waitingRoom());
-      const script = join(import.meta.dir, "../../fixtures/storage-worker.ts");
-      const workers = [100, 200, 300, 400].map((firstId) =>
-        Bun.spawn(["bun", script, url!, String(firstId), "25"], { stderr: "inherit" }),
-      );
+    // Only a Worker can reach D1, so other processes have nothing to connect to.
+    test.skipIf(name === "d1")(
+      "no save is lost between separate processes",
+      async () => {
+        await saveWaitingRoom("Busy Hall", null, waitingRoom());
+        const script = join(import.meta.dir, "../../fixtures/storage-worker.ts");
+        const workers = [100, 200, 300, 400].map((firstId) =>
+          Bun.spawn(["bun", script, url!, String(firstId), "25"], { stderr: "inherit" }),
+        );
 
-      expect(await Promise.all(workers.map((worker) => worker.exited))).toEqual([0, 0, 0, 0]);
-      const ids = (await readWaitingRoom("Busy Hall"))!.players.map((player) => player.id);
-      expect(ids).toHaveLength(101);
-      expect(new Set(ids).size).toBe(101);
-    }, 30_000);
+        expect(await Promise.all(workers.map((worker) => worker.exited))).toEqual([0, 0, 0, 0]);
+        const ids = (await readWaitingRoom("Busy Hall"))!.players.map((player) => player.id);
+        expect(ids).toHaveLength(101);
+        expect(new Set(ids).size).toBe(101);
+      },
+      30_000,
+    );
   });
 }

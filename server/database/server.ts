@@ -1,5 +1,6 @@
-import { closeDatabase, getDatabase } from "~/utils/storage/database";
-import { readDatabaseConfig } from "~/utils/storage/config";
+import { closeDatabase, getDatabase, setDatabaseOpener } from "~/utils/storage/database";
+import { type DatabaseConfig, readDatabaseConfig } from "~/utils/storage/config";
+import { openDatabase } from "~/utils/storage/open-database";
 
 const CLEANUP_INTERVAL_MS = 60 * 60 * 1000;
 
@@ -16,13 +17,16 @@ function stop(error: unknown): never {
   process.exit(1);
 }
 
+/** For Bun and Node.js servers, which run until they are stopped. */
 export default defineNitroPlugin((nitroApp) => {
-  let kind = "";
+  let config: DatabaseConfig;
   try {
-    kind = readDatabaseConfig().kind;
+    config = readDatabaseConfig();
   } catch (error) {
     stop(error);
   }
+  const { kind } = config;
+  setDatabaseOpener(() => openDatabase(config));
 
   getDatabase()
     .then(() => {

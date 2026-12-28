@@ -6,6 +6,8 @@ data/
 app.yaml
 .nuxt/
 .output/
+.wrangler/
+.dev.vars
 .claude/
 .codex/
 .recovered-react/

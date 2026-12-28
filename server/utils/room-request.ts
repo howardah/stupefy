@@ -59,12 +59,18 @@ export function clearSession(event: H3Event, session: PlayerSession) {
   deleteCookie(event, sessionCookieName(session.room, session.playerId), { path: "/" });
 }
 
+/** On Cloudflare only the original request knows, because Nitro passes on neither socket nor scheme. */
+function isHttps(event: H3Event): boolean {
+  const { request } = (event.context.cloudflare ?? {}) as { request?: Request };
+  return getRequestProtocol(event) === "https" || request?.url.startsWith("https:") === true;
+}
+
 export function writeSession(event: H3Event, session: PlayerSession & { token: string }) {
   setCookie(event, sessionCookieName(session.room, session.playerId), session.token, {
     httpOnly: true,
     maxAge: SESSION_MAX_AGE_SECONDS,
     path: "/",
     sameSite: "lax",
-    secure: getRequestProtocol(event) === "https",
+    secure: isHttps(event),
   });
 }

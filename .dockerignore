@@ -1,6 +1,8 @@
 node_modules
 bun.lockb
 .output
+.wrangler
+.dev.vars
 .nuxt
 npm-debug.log
 .git

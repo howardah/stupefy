@@ -20,7 +20,7 @@ SQLite needs one server with a disk that survives restarts. Turso is hosted SQLi
 
 - Accept `libsql://` in `DATABASE_URL`, with the token in its own setting so it stays out of the address.
 - Connect through `@libsql/client`, loaded only when it is used.
-- Reuse the SQLite tables and queries. They are written for `Bun.SQL`, so they need a small adapter or a second copy.
+- Reuse the tables and queries in `utils/storage/sql-rooms.ts`. `d1-database.ts` shows the small adapter this needs.
 - Measure the delay. Every call crosses the network, and each open board checks for updates every 3 seconds.
 
 Turso's concurrent-write feature is not needed.

@@ -1,6 +1,7 @@
 /** One of several processes adding players to the same room. Usage: <database url> <first id> <count> */
 import { readDatabaseConfig } from "../utils/storage/config";
-import { closeDatabase, openDatabase, setDatabase } from "../utils/storage/database";
+import { closeDatabase, setDatabase } from "../utils/storage/database";
+import { openDatabase } from "../utils/storage/open-database";
 import { updateWaitingRoom } from "../utils/waiting-room/repository";
 
 const [url, firstId, count] = process.argv.slice(2);

@@ -1,23 +1,21 @@
 import type { RoomDatabase } from "./types";
-import { type DatabaseConfig, readDatabaseConfig } from "./config";
+
+type OpenDatabase = () => Promise<RoomDatabase>;
 
 let current: Promise<RoomDatabase> | undefined;
+let open: OpenDatabase = async () => {
+  throw new Error("No database was set up when the server started.");
+};
 
-/** Loads only the driver in use. */
-export async function openDatabase({ kind, url }: DatabaseConfig): Promise<RoomDatabase> {
-  if (kind === "mongodb") {
-    const { openMongoDatabase } = await import("./mongo-database");
-    return openMongoDatabase(url);
-  }
-
-  const { openPostgresDatabase, openSqliteDatabase } = await import("./sql-database");
-  return kind === "sqlite" ? openSqliteDatabase(url) : openPostgresDatabase(url);
+/** Set once at startup by the plugin for the platform the app was built for. */
+export function setDatabaseOpener(opener: OpenDatabase) {
+  open = opener;
 }
 
 /** The one connection this process shares. A failed attempt is forgotten, so the next call retries. */
 export function getDatabase(): Promise<RoomDatabase> {
   current ??= Promise.resolve()
-    .then(() => openDatabase(readDatabaseConfig()))
+    .then(open)
     .catch((error: unknown) => {
       current = undefined;
       throw error;
@@ -25,7 +23,7 @@ export function getDatabase(): Promise<RoomDatabase> {
   return current;
 }
 
-/** Replaces the shared connection, for tests. */
+/** Replaces the shared connection. */
 export function setDatabase(database: RoomDatabase | undefined) {
   current = database && Promise.resolve(database);
 }

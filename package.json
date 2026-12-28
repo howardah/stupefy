@@ -9,6 +9,11 @@
     "build": "nuxt build",
     "dev": "bun --bun nuxt dev",
     "preview": "nuxt preview",
+    "cf:build": "NITRO_PRESET=cloudflare_module bun --bun nuxt build",
+    "cf:migrate": "wrangler d1 migrations apply DB --remote --config wrangler.jsonc",
+    "cf:migrate:local": "wrangler d1 migrations apply DB --local --config wrangler.jsonc",
+    "cf:preview": "bun run cf:build && bun run cf:migrate:local && wrangler dev",
+    "cf:deploy": "bun run cf:build && bun run cf:migrate && wrangler deploy",
     "typecheck": "nuxt typecheck && bun run tsc --noEmit",
     "lint": "oxlint --deny-warnings",
     "lint:fix": "oxlint --fix",
@@ -27,7 +32,8 @@
     "@types/bun": "latest",
     "oxfmt": "^0.85.0",
     "oxlint": "^1.100.0",
-    "vue-tsc": "^3.4.5"
+    "vue-tsc": "^3.4.5",
+    "wrangler": "^4.177.0"
   },
   "peerDependencies": {
     "typescript": "^6.0.3"

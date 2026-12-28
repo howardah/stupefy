@@ -33,6 +33,7 @@ Set `DATABASE_URL` to pick one. Tables are created on first start, and [`.env.ex
 | SQLite     | `sqlite://data/stupefy.db`              | One server with a disk that survives restarts    |
 | PostgreSQL | `postgres://user:password@host/stupefy` | Several servers, or a PostgreSQL you already run |
 | MongoDB    | `mongodb://host`                        | Several servers, or a MongoDB you already run    |
+| D1         | Not used                                | [Cloudflare Workers](#deploy-to-cloudflare) only |
 
 - `sqlite://data/stupefy.db` is relative to where the app starts. `sqlite:///data/stupefy.db`, with three slashes, starts from the root of the disk.
 - Do not put a SQLite file on a network drive, or on a host that wipes its disk on restart.
@@ -42,7 +43,7 @@ Set `DATABASE_URL` to pick one. Tables are created on first start, and [`.env.ex
 
 ### Testing the databases
 
-`bun test` always covers SQLite. To run the same tests on the others, as CI does, point them at empty databases. **The tests delete every room in them.**
+`bun test` always covers SQLite and a local D1. To run the same tests on the others, as CI does, point them at empty databases. **The tests delete every room in them.**
 
     TEST_MONGO_URL=mongodb://localhost:27017 TEST_POSTGRES_URL=postgres://user:password@localhost/test bun test
 
@@ -65,6 +66,31 @@ The app will be available at [localhost:3000](http://localhost:3000) and MongoDB
 Use a volume mount rather than a directory mount. The app does not run as root, so it cannot write to a directory owned by root.
 
 To use another database, set `DATABASE_URL` in Coolify. It replaces the SQLite default.
+
+## Deploy to Cloudflare
+
+The app can run on Cloudflare Workers, with its games in a D1 database. Settings are in [`wrangler.jsonc`](wrangler.jsonc).
+
+You need Node.js 22.19 or later, because Cloudflare's Wrangler tool does not fully work on Bun.
+
+The first time:
+
+1. Sign in with `bunx wrangler login`.
+2. Create the database with `bunx wrangler d1 create stupefy`.
+3. Copy the `database_id` it prints into `wrangler.jsonc`, next to `database_name`. It is not a secret, so you can commit it.
+
+Then, for this and every later deployment:
+
+    bun run cf:deploy
+
+This builds the app, updates the database tables and publishes the Worker. To try it on your own machine first, with a local database, run `bun run cf:preview`.
+
+To deploy from Git with Workers Builds instead, set the build command to `bun run cf:build` and the deploy command to `bun run cf:migrate && bunx wrangler deploy`.
+
+- **Use the Workers Paid plan for public games.** The free plan allows 10 ms of processing per request, and checking a room password alone takes about 27 ms on a development Mac. Free plans also stop at 100,000 requests a day, which is roughly 20 hours of a four-player game, as every open board checks for updates every 3 seconds.
+- `DATABASE_URL` is ignored on Cloudflare, and the other databases do not work there.
+- An hourly schedule deletes expired rooms.
+- To change the tables, add a new file to [`migrations/`](migrations) and make the same change in `utils/storage/sql-rooms.ts`.
 
 ## Debug Mode
 
