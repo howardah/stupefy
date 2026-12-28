@@ -35,12 +35,12 @@ Drop the gradient label, which hides rules text and shows raw IDs, and crop the 
 
 ## Acceptance criteria
 
-- [ ] No gradient covers card art, and rules text is not obscured.
-- [ ] No underscore-separated ID is visible to players.
-- [ ] House is still visible on every face-up card.
-- [ ] The baked-in black border is not visible.
-- [ ] Players can enlarge any face-up card to read it.
+- [x] No gradient covers card art, and rules text is not obscured.
+- [x] No underscore-separated ID is visible to players.
+- [x] House is still visible on every face-up card.
+- [x] The baked-in black border is not visible.
+- [x] Players can enlarge any face-up card to read it.
 
 ## Issue Status
 
-Open
+Closed

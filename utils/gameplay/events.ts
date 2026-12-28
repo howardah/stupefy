@@ -6,7 +6,8 @@ import type {
   PopupOption,
   PopupState,
 } from "../types";
-import { cardsIncludeName, isAlive, titleCase } from "./core";
+import { cardDisplayName } from "./card-names";
+import { cardsIncludeName, isAlive } from "./core";
 import { canUseHideCards, ignoresOpposingTableau } from "./powers";
 
 export function eventIndex(events: GameEvent[], message: string): number {
@@ -150,7 +151,7 @@ export function tableauProblems(cards: PlayerState["tableau"]): string | false {
     if (cardNames.includes(card.name)) {
       if (card.name === "azkaban") return "They are already in Azkaban!";
 
-      return `You can only have one ${titleCase(card.name.replace("_", " "))} Discard your current one first.`;
+      return `You can only have one ${cardDisplayName(card.name)}. Discard your current one first.`;
     }
 
     cardNames.push(card.name);

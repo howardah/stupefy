@@ -1,9 +1,9 @@
 import type { Ref } from "vue";
-import type { FetchError } from "ofetch";
 import type { BoardAlert, GameState, PlayQuery } from "~/utils/types";
 import type { GameplayCommand } from "~/utils/gameplay/commands/types";
 import { useRealtimeRoom } from "~/composables/gameplay/useRealtimeRoom";
-import { requestErrorMessage } from "~/utils/request-error";
+import { createCommandQueue } from "~/utils/gameplay/commands/queue";
+import { conflictRoom, requestErrorMessage } from "~/utils/request-error";
 
 interface UsePlayRoomSyncOptions {
   api: Pick<ReturnType<typeof useDatabaseApi>, "getGame" | "sendCommand">;
@@ -12,14 +12,7 @@ interface UsePlayRoomSyncOptions {
   roomState: Ref<GameState | null | undefined>;
 }
 
-/** On a conflict the server sends the latest table as the error's own `data`. */
-function extractConflictRoom(error: unknown): GameState | null {
-  const body = (error as FetchError<{ data?: { room?: GameState } }>)?.data;
-  return body?.data?.room ?? null;
-}
-
 export function usePlayRoomSync({ api, playQuery, pushAlert, roomState }: UsePlayRoomSyncOptions) {
-  const isSending = ref(false);
   const seat = computed(() => ({ playerId: playQuery.value.id, room: playQuery.value.room }));
 
   /** A slow poll can finish after a newer move, so never step back to an older table. */
@@ -43,27 +36,25 @@ export function usePlayRoomSync({ api, playQuery, pushAlert, roomState }: UsePla
     }
   }
 
-  async function sendCommand(command: GameplayCommand) {
-    // A second click while the first is in flight would act on a table that is about to change.
-    if (isSending.value) return;
-    isSending.value = true;
-
+  async function deliver(command: GameplayCommand): Promise<boolean> {
     try {
       const response = await api.sendCommand({ ...seat.value, command });
       applyRoom(response.room);
       response.alerts.forEach((alert) => pushAlert(alert.message, alert.tone));
+      return true;
     } catch (error) {
-      const latestRoom = extractConflictRoom(error);
+      const latestRoom = conflictRoom(error);
       if (latestRoom) applyRoom(latestRoom);
       console.error("[play] Game command failed.", { command: command.type, error });
       pushAlert(
         requestErrorMessage(error, "Your move could not be sent. Try again."),
         latestRoom ? "warning" : "error",
       );
-    } finally {
-      isSending.value = false;
+      return false;
     }
   }
+
+  const { send: sendCommand } = createCommandQueue(deliver);
 
   onBeforeUnmount(() => {
     if (realtimeRoom.status.value !== "disabled") {
@@ -71,5 +62,5 @@ export function usePlayRoomSync({ api, playQuery, pushAlert, roomState }: UsePla
     }
   });
 
-  return { isSending, realtimeRoom, reloadRoom, sendCommand };
+  return { realtimeRoom, reloadRoom, sendCommand };
 }

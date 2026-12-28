@@ -2,6 +2,7 @@ import type { H3Event } from "h3";
 import {
   createError,
   defineEventHandler,
+  deleteCookie,
   getCookie,
   getQuery,
   getRequestProtocol,
@@ -61,14 +62,27 @@ export function requireRoom(fields: Fields): string {
   return room;
 }
 
+export function readToken(event: H3Event, room: string, playerId: number): string | undefined {
+  return getCookie(event, sessionCookieName(room, playerId));
+}
+
+export function requirePlayerId(fields: Fields, name = "playerId"): number {
+  const playerId = Number(fields[name]);
+  if (!Number.isInteger(playerId)) {
+    throw new RoomError(400, `Missing ${name}.`);
+  }
+  return playerId;
+}
+
 /** Reads who is calling. The room lookup still has to check the token with `assertPlayer`. */
 export function readSession(event: H3Event, fields: Fields): PlayerSession {
   const room = requireRoom(fields);
-  const playerId = Number(fields.playerId);
-  if (!Number.isInteger(playerId)) {
-    throw new RoomError(400, "Missing playerId.");
-  }
-  return { playerId, room, token: getCookie(event, sessionCookieName(room, playerId)) };
+  const playerId = requirePlayerId(fields);
+  return { playerId, room, token: readToken(event, room, playerId) };
+}
+
+export function clearSession(event: H3Event, session: PlayerSession) {
+  deleteCookie(event, sessionCookieName(session.room, session.playerId), { path: "/" });
 }
 
 export function writeSession(event: H3Event, session: PlayerSession & { token: string }) {

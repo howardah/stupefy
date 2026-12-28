@@ -1,10 +1,12 @@
-import type { Collection, MongoClient } from "mongodb";
+import type { Collection, Filter, MongoClient } from "mongodb";
 import type { GameState, WaitingRoomState } from "../types";
 import { createMongoClient } from "../mongo-client";
 import { parseGameState, parseWaitingRoomState } from "../parsers";
 import { normalizeRoomKey } from "../room";
+import { RoomError } from "../room-error";
 import { normalizeGameRoom, prunePresence } from "./lifecycle";
 
+const MAX_WRITE_ATTEMPTS = 10;
 const ROOM_DOCUMENT_FILTER = { _id: 0 };
 type WaitingRoomRecord = WaitingRoomState & { _id: number };
 type GameRoomRecord = GameState & { _id: number };
@@ -50,24 +52,60 @@ async function readWaitingRoom(
   return parsed ? prunePresence(parsed) : null;
 }
 
-async function writeWaitingRoom(
+function isDuplicateKeyError(error: unknown): boolean {
+  return (error as { code?: number } | null)?.code === 11000;
+}
+
+/**
+ * Saves only over the copy the change was based on (`previous`, or null for a room that did not
+ * exist). Returns null when someone else saved first. Replacing the whole document also drops the
+ * plain `password` that old rooms kept.
+ */
+async function saveWaitingRoom(
   client: MongoClient,
   room: string,
+  previous: WaitingRoomState | null,
   nextState: WaitingRoomState,
-): Promise<WaitingRoomState> {
+): Promise<WaitingRoomState | null> {
   const collection = await getWaitingCollection(client, room);
-  const pruned = prunePresence(nextState);
+  const next = {
+    ...prunePresence(nextState),
+    _id: 0,
+    revision: (previous?.revision ?? 0) + 1,
+  };
 
-  // Remove _id from pruned to avoid conflict during update
-  const { _id, ...updateData } = pruned;
+  if (previous) {
+    // `null` also matches rooms saved before revisions existed.
+    const filter = { _id: 0, revision: previous.revision ?? null } as Filter<WaitingRoomRecord>;
+    const { matchedCount } = await collection.replaceOne(filter, next);
+    return matchedCount === 1 ? next : null;
+  }
 
-  await collection.updateOne(
-    ROOM_DOCUMENT_FILTER,
-    // Rooms used to keep a plain `password`; drop it whenever one is written again.
-    { $set: updateData, $setOnInsert: { _id: 0 }, $unset: { password: "" } },
-    { upsert: true },
-  );
-  return pruned;
+  try {
+    await collection.insertOne(next);
+    return next;
+  } catch (error) {
+    if (isDuplicateKeyError(error)) return null;
+    throw error;
+  }
+}
+
+/** Applies a change to the latest copy of a room, starting over if someone else saves first. */
+async function updateWaitingRoom(
+  client: MongoClient,
+  room: string,
+  change: (current: WaitingRoomState | null) => WaitingRoomState | Promise<WaitingRoomState>,
+): Promise<WaitingRoomState> {
+  for (let attempt = 0; attempt < MAX_WRITE_ATTEMPTS; attempt += 1) {
+    const current = await readWaitingRoom(client, room);
+    const next = await change(current);
+    if (next === current) return current;
+
+    const saved = await saveWaitingRoom(client, room, current, next);
+    if (saved) return saved;
+  }
+
+  throw new RoomError(409, "The room is busy. Try again.");
 }
 
 async function readGameRoom(client: MongoClient, room: string): Promise<GameState | null> {
@@ -82,6 +120,7 @@ export {
   listWaitingCollectionNames,
   readGameRoom,
   readWaitingRoom,
+  saveWaitingRoom,
+  updateWaitingRoom,
   withClient,
-  writeWaitingRoom,
 };

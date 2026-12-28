@@ -48,7 +48,7 @@ const canSubmit = computed(() => {
 function submit() {
   emit("submit", {
     player: formState.player.trim(),
-    pw: formState.pw.trim() || undefined,
+    pw: formState.pw || undefined,
     room: formState.room.trim(),
   });
 }
@@ -61,7 +61,7 @@ defineExpose({
 </script>
 
 <template>
-  <UCard class="stu-panel rounded-[2rem] border-0">
+  <UCard class="stu-panel">
     <template #header>
       <div class="flex items-start justify-between gap-4">
         <div>

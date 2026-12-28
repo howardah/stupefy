@@ -5,7 +5,8 @@ import type {
   GameEventBystanderKey,
   PlayerState,
 } from "../../types";
-import { cardIndex, cardsInclude, getPrimaryCharacter, titleCase } from "../core";
+import { cardDisplayName } from "../card-names";
+import { cardIndex, cardsInclude, getPrimaryCharacter } from "../core";
 import { createResolutionEvent, protegoOptions } from "../events";
 import { cycleCleanse } from "../turn-cycle";
 import { applyDamage } from "./damage";
@@ -252,9 +253,9 @@ function resolveAccio(state: BoardViewState, subject: PlayerState, card: GameCar
   state.deck = discarded.deck;
   state.events.push(
     createResolutionEvent(
-      `${getPrimaryCharacter(instigator)?.shortName || instigator.name} used a summoning charm to steal your ${titleCase(card.name.replaceAll("_", " "))}.`,
+      `${getPrimaryCharacter(instigator)?.shortName || instigator.name} used a summoning charm to steal your ${cardDisplayName(card.name)}.`,
       [subject.id],
-      `${getPrimaryCharacter(instigator)?.shortName || instigator.name} used a summoning charm to steal ${hand ? "from " : ""}${getPrimaryCharacter(subject)?.shortName || subject.name}'s ${hand ? "hand." : `${titleCase(card.name.replaceAll("_", " "))}.`}`,
+      `${getPrimaryCharacter(instigator)?.shortName || instigator.name} used a summoning charm to steal ${hand ? "from " : ""}${getPrimaryCharacter(subject)?.shortName || subject.name}'s ${hand ? "hand." : `${cardDisplayName(card.name)}.`}`,
     ),
   );
   state.turnCycle = cycleCleanse(state.turnCycle, state.players, state.turn);
@@ -293,9 +294,9 @@ function resolveExpelliarmus(state: BoardViewState, subject: PlayerState, card: 
   state.deck = deck;
   state.events.push(
     createResolutionEvent(
-      `${getPrimaryCharacter(instigator)?.shortName || instigator.name} discarded your ${titleCase(card.name.replaceAll("_", " "))}.`,
+      `${getPrimaryCharacter(instigator)?.shortName || instigator.name} discarded your ${cardDisplayName(card.name)}.`,
       [subject.id],
-      `${getPrimaryCharacter(instigator)?.shortName || instigator.name} discarded ${getPrimaryCharacter(subject)?.shortName || subject.name}'s ${titleCase(card.name.replaceAll("_", " "))}.`,
+      `${getPrimaryCharacter(instigator)?.shortName || instigator.name} discarded ${getPrimaryCharacter(subject)?.shortName || subject.name}'s ${cardDisplayName(card.name)}.`,
     ),
   );
   state.turnCycle = cycleCleanse(state.turnCycle, state.players, state.turn);

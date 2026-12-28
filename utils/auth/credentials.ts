@@ -6,7 +6,10 @@ const SCHEME = "scrypt";
 
 function deriveKey(password: string, salt: Buffer): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    scrypt(password, salt, KEY_LENGTH, (error, key) => (error ? reject(error) : resolve(key)));
+    // Keyboards differ in how they build accented letters, so compare one agreed form.
+    scrypt(password.normalize("NFC"), salt, KEY_LENGTH, (error, key) =>
+      error ? reject(error) : resolve(key),
+    );
   });
 }
 

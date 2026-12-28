@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { BoardViewState, PlayerState } from "~/utils/types";
+import { cardDisplayName } from "~/utils/gameplay/card-names";
 
 const props = defineProps<{
   boardState: BoardViewState;
@@ -21,7 +22,7 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <UCard class="stu-panel rounded-[2rem] border-0">
+  <UCard class="stu-panel">
     <template #header>
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -44,7 +45,7 @@ const emit = defineEmits<{
             <div
               v-for="player in players"
               :key="player.id"
-              class="flex items-center justify-between rounded-2xl px-3 py-2"
+              class="flex items-center justify-between rounded-item px-3 py-2"
               :class="
                 player.id === boardState.turn
                   ? 'bg-[rgba(180,83,9,0.12)]'
@@ -62,10 +63,10 @@ const emit = defineEmits<{
         </div>
 
         <div
-          class="rounded-[1.6rem] bg-[rgba(255,251,245,0.55)] p-4 text-sm text-[rgba(33,22,15,0.72)]"
+          class="rounded-item bg-[rgba(255,251,245,0.55)] p-4 text-sm text-[rgba(33,22,15,0.72)]"
         >
-          <div>Phase: {{ boardState.turnCycle.phase }}</div>
-          <div>Selected: {{ boardState.turnCycle.action || "None" }}</div>
+          <div>Phase: {{ cardDisplayName(boardState.turnCycle.phase) }}</div>
+          <div>Selected: {{ cardDisplayName(boardState.turnCycle.action) || "None" }}</div>
         </div>
       </div>
 

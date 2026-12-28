@@ -362,6 +362,7 @@ export function parseWaitingRoomState(value: unknown): WaitingRoomState | null {
     passwordHash: typeof value.passwordHash === "string" ? value.passwordHash : false,
     players: Array.isArray(value.players) ? value.players.map(parseWaitingPlayer) : [],
     ready,
+    revision: typeof value.revision === "number" ? value.revision : undefined,
     roomName: typeof value.roomName === "string" ? value.roomName : "",
     startedAt: typeof value.startedAt === "number" ? value.startedAt : undefined,
     status: tokenHashes ? asWaitingRoomStatus(value.status) : "archived",

@@ -32,11 +32,11 @@ Quick clicks and simultaneous moves are lost, with a misleading error.
 
 ## Acceptance criteria
 
-- [ ] Two quick draws give two cards.
-- [ ] Two players can choose characters at once without losing either choice.
-- [ ] A real conflict shows the correct message and the latest state.
-- [ ] A test covers two writers using the same version.
+- [x] Two quick draws give two cards.
+- [x] Two players can choose characters at once without losing either choice.
+- [x] A real conflict shows the correct message and the latest state.
+- [x] A test covers two writers using the same version.
 
 ## Issue Status
 
-Open
+Closed

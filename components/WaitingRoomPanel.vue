@@ -9,6 +9,8 @@ const props = defineProps<{
   emptyMessage?: string;
   errorMessage?: string;
   everyoneReady: boolean;
+  hostId: number | null;
+  isLeaving: boolean;
   isRefreshing: boolean;
   isStarting: boolean;
   isUpdatingReady: boolean;
@@ -19,7 +21,9 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
+  leave: [];
   refresh: [];
+  remove: [player: WaitingPlayer];
   send: [];
   toggleReady: [];
   update: [value: string];
@@ -28,11 +32,16 @@ const emit = defineEmits<{
 function playerName(message: WaitingChatMessage) {
   if (message.player === 100) return "system";
   const match = props.players.find((player) => player.id === message.player);
-  return match?.name || "unknown";
+  return match?.name || "Former player";
 }
 
 function isActive(playerId: number) {
   return props.activePlayerIds.includes(playerId);
+}
+
+function canRemove(playerId: number) {
+  const isHost = props.hostId === props.currentPlayerId;
+  return isHost && playerId !== props.currentPlayerId && !isActive(playerId);
 }
 
 function isReady(playerId: number) {
@@ -44,7 +53,7 @@ const readyCount = computed(() => props.players.filter((player) => isReady(playe
 
 <template>
   <div class="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-    <UCard class="stu-panel rounded-[2rem] border-0">
+    <UCard class="stu-panel">
       <template #header>
         <div class="flex items-center justify-between">
           <div>
@@ -66,7 +75,7 @@ const readyCount = computed(() => props.players.filter((player) => isReady(playe
 
       <UAlert v-if="errorMessage" color="error" variant="soft" :title="errorMessage" class="mb-4" />
 
-      <div class="mb-4 rounded-2xl bg-white/60 px-4 py-3 text-sm text-[rgba(33,22,15,0.68)]">
+      <div class="mb-4 rounded-item bg-white/60 px-4 py-3 text-sm text-[rgba(33,22,15,0.68)]">
         {{ readyCount }} / {{ players.length }} players ready
         <span v-if="everyoneReady"> · starting now</span>
       </div>
@@ -75,7 +84,7 @@ const readyCount = computed(() => props.players.filter((player) => isReady(playe
         <div
           v-for="player in players"
           :key="player.id"
-          class="rounded-2xl border border-[rgba(33,22,15,0.08)] bg-white/60 px-4 py-3"
+          class="rounded-item border border-[rgba(33,22,15,0.08)] bg-white/60 px-4 py-3"
         >
           <div class="flex items-center justify-between gap-4">
             <div>
@@ -83,18 +92,31 @@ const readyCount = computed(() => props.players.filter((player) => isReady(playe
               <div class="text-xs uppercase tracking-[0.18em] text-[rgba(33,22,15,0.5)]">
                 <span v-if="player.id === currentPlayerId">You</span>
                 <span v-else>Player</span>
+                <span v-if="player.id === hostId"> · Host</span>
                 <span> · {{ isActive(player.id) ? "Connected" : "Away" }}</span>
               </div>
             </div>
-            <UBadge :color="isReady(player.id) ? 'success' : 'neutral'" variant="subtle">
-              {{ isReady(player.id) ? "Ready" : "Waiting" }}
-            </UBadge>
+            <div class="flex items-center gap-2">
+              <UButton
+                v-if="canRemove(player.id)"
+                color="error"
+                variant="soft"
+                size="sm"
+                icon="i-lucide-user-x"
+                label="Remove"
+                :aria-label="`Remove ${player.name}`"
+                @click="emit('remove', player)"
+              />
+              <UBadge :color="isReady(player.id) ? 'success' : 'neutral'" variant="subtle">
+                {{ isReady(player.id) ? "Ready" : "Waiting" }}
+              </UBadge>
+            </div>
           </div>
         </div>
       </div>
       <div
         v-else
-        class="rounded-2xl border border-dashed border-[rgba(33,22,15,0.14)] bg-white/40 px-4 py-6 text-sm text-[rgba(33,22,15,0.6)]"
+        class="rounded-item border border-dashed border-[rgba(33,22,15,0.14)] bg-white/40 px-4 py-6 text-sm text-[rgba(33,22,15,0.6)]"
       >
         {{ emptyMessage || "No one has joined this room yet." }}
       </div>
@@ -110,10 +132,21 @@ const readyCount = computed(() => props.players.filter((player) => isReady(playe
           size="xl"
           @click="emit('toggleReady')"
         />
+        <UButton
+          color="neutral"
+          variant="ghost"
+          icon="i-lucide-log-out"
+          label="Leave room"
+          :disabled="isStarting"
+          :loading="isLeaving"
+          block
+          class="mt-2"
+          @click="emit('leave')"
+        />
       </template>
     </UCard>
 
-    <UCard class="stu-panel rounded-[2rem] border-0">
+    <UCard class="stu-panel">
       <template #header>
         <div>
           <h2 class="text-2xl font-semibold">Chat</h2>
@@ -125,7 +158,7 @@ const readyCount = computed(() => props.players.filter((player) => isReady(playe
         <div
           v-for="entry in chat"
           :key="`${entry.player}-${entry.time}`"
-          class="rounded-2xl px-4 py-3"
+          class="rounded-item px-4 py-3"
           :class="entry.player === currentPlayerId ? 'bg-amber-100/70' : 'bg-white/70'"
         >
           <div class="mb-1 flex items-center justify-between gap-4 text-sm">
@@ -141,7 +174,7 @@ const readyCount = computed(() => props.players.filter((player) => isReady(playe
       </div>
       <div
         v-else
-        class="rounded-2xl border border-dashed border-[rgba(33,22,15,0.14)] bg-white/40 px-4 py-6 text-sm text-[rgba(33,22,15,0.6)]"
+        class="rounded-item border border-dashed border-[rgba(33,22,15,0.14)] bg-white/40 px-4 py-6 text-sm text-[rgba(33,22,15,0.6)]"
       >
         No messages yet. Say hello to your table.
       </div>

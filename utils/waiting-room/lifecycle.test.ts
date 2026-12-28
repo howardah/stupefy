@@ -5,8 +5,8 @@ import {
   normalizeGameRoom,
   playersForGame,
   prunePresence,
-  toPublicRoom,
 } from "./lifecycle";
+import { toPublicRoom } from "./public-room";
 
 describe("waiting-room lifecycle helpers", () => {
   test("prunePresence removes stale sessions and preserves active ones", () => {

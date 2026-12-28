@@ -30,10 +30,10 @@ Replace nine ad hoc radii of up to 32px with a small shared scale.
 
 ## Acceptance criteria
 
-- [ ] No arbitrary `rounded-[...]` values remain in `components/` or `pages/`.
-- [ ] Panels are at most 12px unless a different value is agreed.
-- [ ] Playing cards and character cards share one radius.
+- [x] No arbitrary `rounded-[...]` values remain in `components/` or `pages/`.
+- [x] Panels are at most 12px unless a different value is agreed.
+- [x] Playing cards and character cards share one radius.
 
 ## Issue Status
 
-Open
+Closed

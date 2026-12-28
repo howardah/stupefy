@@ -64,7 +64,9 @@ async function saveResult(
   return matchedCount === 1;
 }
 
-async function runPlayerCommand(
+/** Applies a command to the latest game, starting over if another player saves first. */
+async function applyToLatest(
+  collection: Collection<GameState>,
   session: PlayerSession,
   command: GameplayCommand,
   options: ViewOptions,
@@ -75,23 +77,31 @@ async function runPlayerCommand(
     room: createPlayerView(result.state, session.playerId, options),
   });
 
-  return withGame(session.room, async (collection) => {
-    for (let attempt = 0; attempt < MAX_WRITE_ATTEMPTS; attempt += 1) {
-      const current = await readGameFor(collection, session);
-      const result = applyCommand(current, session.playerId, command);
-      if (!result.applied) return respond(result);
+  for (let attempt = 0; attempt < MAX_WRITE_ATTEMPTS; attempt += 1) {
+    const current = await readGameFor(collection, session);
+    const result = applyCommand(current, session.playerId, command);
+    if (!result.applied) return respond(result);
 
-      // Always moves forward, so two saves in the same millisecond still get different versions.
-      const last_updated = Math.max(Date.now(), (current.last_updated ?? 0) + 1);
-      const next = applyGameRoomLifecycle({ ...result.state, expiresAt: undefined, last_updated });
-      if (await saveResult(collection, current, next)) return respond({ ...result, state: next });
-    }
+    // Always moves forward, so two saves in the same millisecond still get different versions.
+    const last_updated = Math.max(Date.now(), (current.last_updated ?? 0) + 1);
+    const next = applyGameRoomLifecycle({ ...result.state, expiresAt: undefined, last_updated });
+    if (await saveResult(collection, current, next)) return respond({ ...result, state: next });
+  }
 
-    const latest = await readGameFor(collection, session);
-    throw new RoomError(409, "The table changed before your move could be applied. Try again.", {
-      room: createPlayerView(latest, session.playerId, options),
-    });
+  const latest = await readGameFor(collection, session);
+  throw new RoomError(409, "The table changed before your move could be applied. Try again.", {
+    room: createPlayerView(latest, session.playerId, options),
   });
 }
 
-export { getPlayerGame, runPlayerCommand };
+async function runPlayerCommand(
+  session: PlayerSession,
+  command: GameplayCommand,
+  options: ViewOptions,
+): Promise<GameCommandResponse> {
+  return withGame(session.room, (collection) =>
+    applyToLatest(collection, session, command, options),
+  );
+}
+
+export { applyToLatest, getPlayerGame, runPlayerCommand };

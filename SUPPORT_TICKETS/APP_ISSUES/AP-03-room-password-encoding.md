@@ -27,9 +27,9 @@ Spaces, hyphens, accents, or a room name of three or more words break the passwo
 
 ## Acceptance criteria
 
-- [ ] Any non-empty password works with any valid room name.
-- [ ] Tests cover spaces, punctuation, accents, emoji and longer room names.
+- [x] Any non-empty password works with any valid room name.
+- [x] Tests cover spaces, punctuation, accents, emoji and longer room names.
 
 ## Issue Status
 
-Open
+Closed

@@ -404,6 +404,8 @@ export interface WaitingRoomState {
   passwordHash: false | string;
   players: WaitingPlayer[];
   ready?: Record<string, boolean>;
+  /** Counts saves, so a save based on an older copy can be refused. */
+  revision?: number;
   roomName: string;
   startedAt?: number;
   status?: WaitingRoomStatus;
@@ -416,6 +418,8 @@ export interface PublicWaitingRoom {
   activePlayerIds: number[];
   chat: WaitingChatMessage[];
   hasPassword: boolean;
+  /** The player who may remove others who are away. */
+  hostId: number | null;
   players: WaitingPlayer[];
   ready: Record<string, boolean>;
   roomName: string;

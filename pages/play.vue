@@ -105,7 +105,7 @@ function resetBoard() {
 
     <div
       v-if="status === 'pending'"
-      class="rounded-[2rem] bg-white/60 p-8 text-lg shadow-[0_24px_80px_rgba(62,39,15,0.08)]"
+      class="rounded-panel bg-white/60 p-8 text-lg shadow-[0_24px_80px_rgba(62,39,15,0.08)]"
     >
       Loading game...
     </div>

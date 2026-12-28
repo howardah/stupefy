@@ -25,7 +25,7 @@ function formatUpdatedAt(updatedAt: number): string {
 </script>
 
 <template>
-  <UCard class="stu-panel rounded-[2rem] border-0">
+  <UCard class="stu-panel">
     <template #header>
       <div class="flex items-start justify-between gap-4">
         <div>
@@ -52,7 +52,7 @@ function formatUpdatedAt(updatedAt: number): string {
         v-for="room in rooms"
         :key="room.roomName"
         type="button"
-        class="rounded-3xl border border-[rgba(33,22,15,0.08)] bg-white/70 px-4 py-4 text-left transition hover:border-[rgba(33,22,15,0.18)] hover:bg-white"
+        class="rounded-item border border-[rgba(33,22,15,0.08)] bg-white/70 px-4 py-4 text-left transition hover:border-[rgba(33,22,15,0.18)] hover:bg-white"
         @click="emit('pick', room.roomName)"
       >
         <div class="flex items-center justify-between gap-4">
@@ -69,7 +69,7 @@ function formatUpdatedAt(updatedAt: number): string {
       </button>
     </div>
 
-    <div v-else class="rounded-3xl bg-white/60 px-5 py-6 text-sm text-[rgba(33,22,15,0.65)]">
+    <div v-else class="rounded-item bg-white/60 px-5 py-6 text-sm text-[rgba(33,22,15,0.65)]">
       No open rooms yet. Enter a room name to join a private room, or create a new one.
     </div>
   </UCard>

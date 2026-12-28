@@ -3,13 +3,14 @@ import { assertPlayer, type PlayerSession } from "../auth/player-session";
 import { RoomError } from "../room-error";
 import { isGameRoomActive, isWaitingRoomAvailable } from "../room-lifecycle";
 import { normalizeRoomKey, normalizeRoomName } from "../room";
-import { prunePresence, toPublicRoom } from "./lifecycle";
+import { prunePresence } from "./lifecycle";
+import { toPublicRoom } from "./public-room";
 import {
   listWaitingCollectionNames,
   readGameRoom,
   readWaitingRoom,
+  saveWaitingRoom,
   withClient,
-  writeWaitingRoom,
 } from "./repository";
 
 async function getWaitRoom(session: PlayerSession): Promise<PublicWaitingRoom> {
@@ -56,7 +57,8 @@ async function listOpenWaitRooms(): Promise<OpenWaitingRoomSummary[]> {
           return null;
         }
         if (!isWaitingRoomAvailable(waitingRoom)) {
-          await writeWaitingRoom(client, roomKey, waitingRoom);
+          // Records rooms that have expired. Losing to a newer save is fine.
+          await saveWaitingRoom(client, roomKey, waitingRoom, waitingRoom);
           return null;
         }
         if (waitingRoom.passwordHash) {

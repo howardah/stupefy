@@ -26,8 +26,10 @@ function roleSentence(role: PlayerState["role"]) {
 </script>
 
 <template>
-  <div class="fixed inset-0 z-40 flex items-center justify-center bg-[rgba(18,10,5,0.62)] p-4">
-    <UCard class="stu-panel w-full max-w-5xl rounded-[2rem] border-0">
+  <div
+    class="fixed inset-0 z-40 grid overflow-y-auto overscroll-contain bg-[rgba(18,10,5,0.62)] p-3 sm:p-4"
+  >
+    <UCard class="stu-panel stu-panel-solid m-auto w-fit min-w-0 max-w-full">
       <template #header>
         <div class="space-y-2">
           <div class="text-xs uppercase tracking-[0.22em] text-[rgba(33,22,15,0.55)]">
@@ -40,7 +42,9 @@ function roleSentence(role: PlayerState["role"]) {
         </div>
       </template>
 
-      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div
+        class="flex snap-x snap-mandatory justify-center-safe gap-4 overflow-x-auto overscroll-x-contain p-1 sm:gap-5"
+      >
         <GameplayCharacterCard
           v-for="character in Array.isArray(player.character) ? player.character : []"
           :key="character.fileName"

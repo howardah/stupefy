@@ -1,5 +1,6 @@
 import type { BoardViewState, GameCard } from "../../types";
-import { cardIndex, titleCase } from "../core";
+import { cardDisplayName } from "../card-names";
+import { cardIndex } from "../core";
 import { createResolutionEvent } from "../events";
 import { cycleCleanse } from "../turn-cycle";
 import {
@@ -103,7 +104,7 @@ function handleRuleTableClick(
     state.deck = deck;
     state.events.push(
       createResolutionEvent(
-        `You took a ${titleCase(card.name.replaceAll("_", " "))} from the discard.`,
+        `You took a ${cardDisplayName(card.name)} from the discard.`,
         [player.id],
         "A card was resurrected from the discard with the Resurrection Stone.",
       ),

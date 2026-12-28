@@ -32,7 +32,6 @@ const emit = defineEmits<{
 }>();
 
 const character = computed(() => getPrimaryCharacter(props.player));
-const tableau = computed(() => [...props.player.tableau, EMPTY_CARD]);
 const isSelf = computed(() => props.player.id === props.boardState.playerId);
 const targetContext = computed<TargetContext>(() => ({
   deadPlayers: props.boardState.deadPlayers,
@@ -41,6 +40,9 @@ const targetContext = computed<TargetContext>(() => ({
   viewerId: props.boardState.playerId,
 }));
 const isDead = computed(() => props.boardState.deadPlayers.includes(props.player.id));
+const canPlayHere = computed(() =>
+  isTableauTargetClickable(props.player, EMPTY_CARD, targetContext.value),
+);
 
 function selected(card: GameCard) {
   return props.boardState.turnCycle.cards.some((currentCard) => currentCard.id === card.id);
@@ -59,7 +61,7 @@ function reactionSelected(card: GameCard) {
 
 <template>
   <section
-    class="rounded-[1.8rem] border p-4 transition"
+    class="rounded-panel border p-4 transition"
     :class="[
       isSelf
         ? 'border-[rgba(180,83,9,0.28)] bg-[rgba(255,249,241,0.85)]'
@@ -102,12 +104,17 @@ function reactionSelected(card: GameCard) {
           <div class="text-xs uppercase tracking-[0.18em] text-[rgba(33,22,15,0.55)]">Tableau</div>
           <div class="flex flex-wrap gap-3">
             <GameplayCard
-              v-for="(card, cardIndex) in tableau"
-              :key="`${card.id || 'empty'}-${cardIndex}`"
+              v-for="(card, cardIndex) in player.tableau"
+              :key="`${card.id}-${cardIndex}`"
               :card="card"
               :clickable="isTableauTargetClickable(player, card, targetContext)"
               :selected="selected(card)"
               @click="emit('clickTableau', player.id, card)"
+            />
+            <GameplayCardSlot
+              v-if="canPlayHere || (player.tableau.length === 0 && !isDead)"
+              :clickable="canPlayHere"
+              @click="emit('clickTableau', player.id, EMPTY_CARD)"
             />
           </div>
         </div>
@@ -133,7 +140,7 @@ function reactionSelected(card: GameCard) {
 
     <div
       v-if="canApparateBetween(index, players, targets)"
-      class="mt-4 rounded-2xl border border-dashed border-[rgba(82,57,29,0.18)] px-4 py-3 text-sm text-[rgba(33,22,15,0.62)] transition"
+      class="mt-4 rounded-item border border-dashed border-[rgba(82,57,29,0.18)] px-4 py-3 text-sm text-[rgba(33,22,15,0.62)] transition"
       :class="
         targets.includes('between-characters')
           ? 'cursor-pointer hover:border-[rgba(180,83,9,0.45)] hover:bg-[rgba(255,249,241,0.72)]'

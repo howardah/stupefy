@@ -69,6 +69,8 @@ function onClickTableau(playerId: number, card: GameCard) {
       @choose="emit('chooseCharacter', $event)"
     />
 
+    <GameplayCardPreview />
+
     <div class="pointer-events-none absolute right-0 top-0 z-20 h-0">
       <GameplayAlert
         v-for="(alert, index) in alerts"
@@ -95,8 +97,8 @@ function onClickTableau(playerId: number, card: GameCard) {
         @use-power-action="emit('usePowerAction', $event)"
       />
 
-      <div class="grid gap-4 lg:grid-cols-[minmax(0,280px)_minmax(0,1fr)]">
-        <UCard class="stu-panel rounded-[1.8rem] border-0">
+      <div class="grid gap-4 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
+        <UCard class="stu-panel">
           <template #header>
             <div class="text-xs uppercase tracking-[0.2em] text-[rgba(33,22,15,0.55)]">Deck</div>
           </template>

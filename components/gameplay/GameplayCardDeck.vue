@@ -11,35 +11,49 @@ const emit = defineEmits<{
   clickPile: [pile: "draw" | "discard"];
 }>();
 
+const topDiscard = computed(() => props.deck.discards[0]);
 const drawClickable = computed(() => isDeckTargetClickable(props.targets, "draw"));
 const discardClickable = computed(() => isDeckTargetClickable(props.targets, "discard"));
 </script>
 
 <template>
-  <div class="grid gap-3 sm:grid-cols-2">
+  <div class="flex flex-wrap gap-4">
     <div class="space-y-2">
+      <div class="text-sm font-semibold">Draw pile</div>
       <GameplayCard
-        :card="deck.cards[0] || { name: '', fileName: '', house: '', power: {} }"
-        :concealed="Boolean(deck.cards[0])"
+        v-if="deck.cards[0]"
+        :card="deck.cards[0]"
+        concealed
+        :concealed-label="`Draw pile, ${deck.cards.length} cards left`"
         :clickable="drawClickable"
-        pile-label="Draw pile"
         @click="emit('clickPile', 'draw')"
       />
-      <div class="text-xs uppercase tracking-[0.18em] text-[rgba(33,22,15,0.55)]">
-        {{ deck.cards.length }} cards left
-      </div>
+      <GameplayCardSlot
+        v-else
+        action-label="Reshuffle and draw"
+        :clickable="drawClickable"
+        empty-label="Empty"
+        @click="emit('clickPile', 'draw')"
+      />
+      <div class="text-xs text-[rgba(33,22,15,0.65)]">{{ deck.cards.length }} left</div>
     </div>
 
     <div class="space-y-2">
+      <div class="text-sm font-semibold">Discard</div>
       <GameplayCard
-        :card="deck.discards[0] || { name: '', fileName: '', house: '', power: {} }"
+        v-if="topDiscard"
+        :card="topDiscard"
         :clickable="discardClickable"
-        pile-label="Discard"
         @click="emit('clickPile', 'discard')"
       />
-      <div class="text-xs uppercase tracking-[0.18em] text-[rgba(33,22,15,0.55)]">
-        {{ deck.discards.length }} discarded
-      </div>
+      <GameplayCardSlot
+        v-else
+        action-label="Discard here"
+        :clickable="discardClickable"
+        empty-label="Empty"
+        @click="emit('clickPile', 'discard')"
+      />
+      <div class="text-xs text-[rgba(33,22,15,0.65)]">{{ deck.discards.length }} discarded</div>
     </div>
   </div>
 </template>

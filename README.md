@@ -50,6 +50,8 @@ It works with `bun run dev` (through `.env`) and with the built Docker image (un
 
 Creating or joining a room gives the browser a private cookie for that seat, valid for seven days. Copying a game's URL to another browser does not carry the seat with it. Room passwords are stored only as salted hashes.
 
+To return to a room, join it again under the same name from the same browser. Leaving a waiting room gives up the seat. The host, who is the first connected player on the list, can remove anyone marked Away.
+
 Rooms and games created before sessions were added cannot be reopened. Create them again under the same name.
 
 ## Other Scripts

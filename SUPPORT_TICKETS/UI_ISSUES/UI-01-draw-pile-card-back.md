@@ -29,11 +29,11 @@ Render card-back art on the draw pile and every concealed card instead of a blan
 
 ## Acceptance criteria
 
-- [ ] The draw pile shows card-back art while it has cards.
-- [ ] Concealed hand cards show the same art.
-- [ ] No card name or file name of a concealed card reaches the DOM.
-- [ ] An empty draw pile is visibly different from a full one.
+- [x] The draw pile shows card-back art while it has cards.
+- [x] Concealed hand cards show the same art.
+- [x] No card name or file name of a concealed card reaches the DOM.
+- [x] An empty draw pile is visibly different from a full one.
 
 ## Issue Status
 
-Open
+Closed

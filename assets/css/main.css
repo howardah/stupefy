@@ -1,6 +1,14 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
 
+/* The only corner sizes in the app. Nuxt UI's own buttons and inputs already use 6px. */
+@theme {
+  --radius-card: 6px;
+  --radius-control: 6px;
+  --radius-item: 8px;
+  --radius-panel: 12px;
+}
+
 :root {
   --stupefy-bg: #f5efe2;
   --stupefy-ink: #21160f;
@@ -32,6 +40,7 @@ a {
   backdrop-filter: blur(14px);
   background: var(--stupefy-panel);
   border: 1px solid rgba(33, 22, 15, 0.1);
+  border-radius: var(--radius-panel);
   box-shadow: 0 24px 80px rgba(62, 39, 15, 0.12);
 }
 
@@ -46,4 +55,98 @@ a {
   color: rgba(33, 22, 15, 0.72);
   font-size: 1rem;
   max-width: 38rem;
+}
+
+/* For panels over a dark backdrop, which would show through the usual translucent fill. */
+.stu-panel-solid {
+  background: #fff8ed;
+}
+
+/*
+ * The scans are 274x374 with a 23px black border and rounded inner corners. Scaling the image so
+ * that only its middle 220x320 shows crops all of that away.
+ */
+.stu-card-art {
+  aspect-ratio: 220 / 320;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: calc(100% * 274 / 220) calc(100% * 374 / 320);
+}
+
+.stu-crest {
+  align-items: center;
+  clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%);
+  display: inline-flex;
+  flex: none;
+  font-size: 10px;
+  font-weight: 700;
+  height: 22px;
+  justify-content: center;
+  line-height: 1;
+  padding-bottom: 5px;
+  width: 18px;
+}
+
+.stu-crest-g {
+  background: #8c1d18;
+  color: #fff;
+}
+
+.stu-crest-h {
+  background: #f0c03c;
+  color: #21160f;
+}
+
+.stu-crest-r {
+  background: #1f3f7f;
+  color: #fff;
+}
+
+.stu-crest-s {
+  background: #1c5a38;
+  color: #fff;
+}
+
+.stu-enlarge {
+  background: #fff8ed;
+  box-shadow: 0 1px 4px rgba(61, 39, 16, 0.4);
+  color: var(--stupefy-ink);
+  cursor: zoom-in;
+  display: grid;
+  height: 24px;
+  place-items: center;
+  width: 24px;
+}
+
+.stu-enlarge:focus-visible {
+  outline: 2px solid var(--stupefy-accent);
+}
+
+/* Touch screens have no hover, so there the button always shows. */
+@media (hover: hover) {
+  .stu-enlarge {
+    opacity: 0;
+    transition: opacity 120ms;
+  }
+
+  .group:hover .stu-enlarge,
+  .stu-enlarge:focus-visible,
+  .group:focus-within .stu-enlarge {
+    opacity: 1;
+  }
+}
+
+.stu-preview {
+  background: #fff8ed;
+  color: var(--stupefy-ink);
+}
+
+.stu-preview:modal {
+  overscroll-behavior: contain;
+}
+
+.stu-preview::backdrop {
+  background: rgba(18, 10, 5, 0.62);
+  overflow: hidden;
+  overscroll-behavior: contain;
 }

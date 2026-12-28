@@ -19,6 +19,18 @@ describe("room passwords", () => {
     expect(await hashPassword(password)).not.toBe(stored);
   });
 
+  test("work whatever characters they use, including only a space", async () => {
+    for (const password of ["my pass", "a-b#1", "élan", "🪄✨", " ", "%20&pw=x"]) {
+      const stored = await hashPassword(password);
+      expect(await verifyPassword(password, stored)).toBe(true);
+      expect(await verifyPassword(`${password}.`, stored)).toBe(false);
+    }
+  });
+
+  test("match however the keyboard builds an accented letter", async () => {
+    expect(await verifyPassword("e\u0301lan", await hashPassword("\u00e9lan"))).toBe(true);
+  });
+
   test("a plain password from an old room never matches", async () => {
     expect(await verifyPassword("hunter2", "hunter2")).toBe(false);
   });

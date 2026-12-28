@@ -45,8 +45,11 @@ export function useDatabaseApi() {
     getOpenRooms: () => request<OpenWaitingRoomSummary[]>("/database/wait/open/"),
     getWaitingRoom: (params: Seat) => request<PublicWaitingRoom>("/database/wait/get/", { params }),
     joinRoom: (body: EntryBody) => post<RoomEntry>("/database/wait/join/", body),
+    leaveRoom: (body: Seat) => post<{ left: boolean }>("/database/wait/leave/", body),
     removeActive: (body: Seat & { sessionId: string }) =>
       request<PublicWaitingRoom>("/database/wait/active/", { body, method: "DELETE" }),
+    removePlayer: (body: Seat & { targetId: number }) =>
+      post<PublicWaitingRoom>("/database/wait/remove/", body),
     sendCommand: (body: Seat & { command: GameplayCommand }) =>
       post<GameCommandResponse>("/database/players/command/", body),
     setReady: (body: Seat & { ready: boolean }) =>

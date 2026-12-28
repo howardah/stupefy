@@ -8,9 +8,9 @@ Critical: breaks or exposes a game. High: wrong results or a poor core experienc
 | ---- | ----- | -------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | [x]  | AP-01 | Critical | [AP-01-hidden-information.md](./AP-01-hidden-information.md)         | Every player can see all hands and roles, and the server sends the full deck order. |
 | [x]  | AP-02 | Critical | [AP-02-missing-authorization.md](./AP-02-missing-authorization.md)   | Anyone with a room name can read its password or overwrite its game.                |
-| [ ]  | AP-03 | High     | [AP-03-room-password-encoding.md](./AP-03-room-password-encoding.md) | Spaces, hyphens, accents, or a room name of three or more words break the password. |
-| [ ]  | AP-04 | High     | [AP-04-sync-conflicts.md](./AP-04-sync-conflicts.md)                 | Quick clicks and simultaneous moves are lost, with a misleading error.              |
-| [ ]  | AP-05 | High     | [AP-05-waiting-room-players.md](./AP-05-waiting-room-players.md)     | One person leaving or rejoining stops the game from ever starting.                  |
+| [x]  | AP-03 | High     | [AP-03-room-password-encoding.md](./AP-03-room-password-encoding.md) | Spaces, hyphens, accents, or a room name of three or more words break the password. |
+| [x]  | AP-04 | High     | [AP-04-sync-conflicts.md](./AP-04-sync-conflicts.md)                 | Quick clicks and simultaneous moves are lost, with a misleading error.              |
+| [x]  | AP-05 | High     | [AP-05-waiting-room-players.md](./AP-05-waiting-room-players.md)     | One person leaving or rejoining stops the game from ever starting.                  |
 | [ ]  | AP-06 | High     | [AP-06-ci-branch.md](./AP-06-ci-branch.md)                           | CI watches `main`, but the branch is `master`, so it has never run.                 |
 | [ ]  | AP-07 | Medium   | [AP-07-route-validation.md](./AP-07-route-validation.md)             | Bad input causes 500 errors, and some routes create rooms by accident.              |
 | [ ]  | AP-08 | Low      | [AP-08-database-access.md](./AP-08-database-access.md)               | Each request opens a new connection, and listing rooms scans every one ever made.   |

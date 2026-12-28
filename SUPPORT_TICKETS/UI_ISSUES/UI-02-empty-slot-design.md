@@ -30,10 +30,10 @@ Replace the fake "Empty slot" cards with a quiet drop target that only stands ou
 
 ## Acceptance criteria
 
-- [ ] No empty slot uses the black fade or "Empty slot" text.
-- [ ] Slots stand out only when they are a valid target.
-- [ ] Playing to your tableau, an opponent's tableau and the table still works.
+- [x] No empty slot uses the black fade or "Empty slot" text.
+- [x] Slots stand out only when they are a valid target.
+- [x] Playing to your tableau, an opponent's tableau and the table still works.
 
 ## Issue Status
 
-Open
+Closed

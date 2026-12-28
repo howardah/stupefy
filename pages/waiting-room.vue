@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { PublicWaitingRoom, WaitingPlayer } from "~/utils/types";
-import { requestErrorMessage } from "~/utils/request-error";
+import { isSeatLost, requestErrorMessage } from "~/utils/request-error";
 
 definePageMeta({
   middleware: "waiting-room-query",
@@ -19,10 +19,12 @@ const sessionId = useState("waiting-room-session-id", () => crypto.randomUUID())
 const roomState = ref<PublicWaitingRoom | null>(null);
 const message = ref("");
 const isRefreshing = ref(false);
+const isLeaving = ref(false);
 const isStarting = ref(false);
 const isUpdatingReady = ref(false);
 const pageError = ref("");
 const hasLoaded = ref(false);
+const hasSeat = ref(true);
 
 const allPlayers = computed<WaitingPlayer[]>(() => roomState.value?.players || []);
 
@@ -68,7 +70,16 @@ async function launchGameIfReady() {
   }
 }
 
+/** Stops polling a room this browser no longer has a seat in, and goes back to the lobby. */
+async function returnToLobby(reason?: string) {
+  hasSeat.value = false;
+  if (refreshTimer) clearInterval(refreshTimer);
+  if (reason) toast.add({ color: "warning", title: reason });
+  await router.push("/");
+}
+
 async function refreshRoom() {
+  if (!hasSeat.value) return;
   isRefreshing.value = true;
   pageError.value = "";
 
@@ -76,6 +87,11 @@ async function refreshRoom() {
     roomState.value = await api.getWaitingRoom(seat.value);
     await heartbeat();
   } catch (error) {
+    if (import.meta.client && hasLoaded.value && hasSeat.value && isSeatLost(error)) {
+      await returnToLobby("You are no longer in this room.");
+      return;
+    }
+    if (!hasSeat.value) return;
     presentError(requestErrorMessage(error, "Unable to refresh the waiting room."), error);
   } finally {
     hasLoaded.value = true;
@@ -97,6 +113,27 @@ async function sendChat() {
   }
 }
 
+async function leaveRoom() {
+  isLeaving.value = true;
+
+  try {
+    await api.leaveRoom(seat.value);
+    await returnToLobby();
+  } catch (error) {
+    presentError(requestErrorMessage(error, "Unable to leave the room."), error);
+  } finally {
+    isLeaving.value = false;
+  }
+}
+
+async function removePlayer(player: WaitingPlayer) {
+  try {
+    roomState.value = await api.removePlayer({ ...seat.value, targetId: player.id });
+  } catch (error) {
+    presentError(requestErrorMessage(error, `Unable to remove ${player.name}.`), error);
+  }
+}
+
 async function toggleReady() {
   isUpdatingReady.value = true;
 
@@ -109,6 +146,8 @@ async function toggleReady() {
   }
 }
 
+let refreshTimer: ReturnType<typeof setInterval> | undefined;
+
 await refreshRoom();
 
 watch(
@@ -120,8 +159,6 @@ watch(
   { immediate: true },
 );
 
-let refreshTimer: ReturnType<typeof setInterval> | undefined;
-
 onMounted(() => {
   refreshTimer = setInterval(() => {
     void refreshRoom();
@@ -130,6 +167,7 @@ onMounted(() => {
 
 onBeforeUnmount(async () => {
   if (refreshTimer) clearInterval(refreshTimer);
+  if (!hasSeat.value) return;
 
   try {
     await api.removeActive({ ...seat.value, sessionId: sessionId.value });
@@ -151,7 +189,7 @@ onBeforeUnmount(async () => {
     />
     <div
       v-else-if="!hasLoaded && isRefreshing"
-      class="stu-panel mb-6 rounded-[2rem] px-6 py-8 text-center text-lg"
+      class="stu-panel mb-6 px-6 py-8 text-center text-lg"
     >
       Loading room...
     </div>
@@ -163,6 +201,8 @@ onBeforeUnmount(async () => {
       :empty-message="hasLoaded ? 'No one has joined this room yet.' : 'Loading players...'"
       :error-message="pageError"
       :everyone-ready="everyoneReady"
+      :host-id="roomState?.hostId ?? null"
+      :is-leaving="isLeaving"
       :is-refreshing="isRefreshing"
       :is-starting="isStarting"
       :is-updating-ready="isUpdatingReady"
@@ -170,7 +210,9 @@ onBeforeUnmount(async () => {
       :players="allPlayers"
       :ready-state="readyState"
       :room="roomName"
+      @leave="leaveRoom"
       @refresh="refreshRoom"
+      @remove="removePlayer"
       @send="sendChat"
       @toggle-ready="toggleReady"
       @update="message = $event"

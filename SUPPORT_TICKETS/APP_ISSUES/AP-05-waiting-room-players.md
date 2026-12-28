@@ -31,11 +31,11 @@ One person leaving or rejoining stops the game from ever starting.
 
 ## Acceptance criteria
 
-- [ ] Rejoining does not create a duplicate.
-- [ ] A room can start after an absent player is removed.
-- [ ] Generated IDs are never 0 or 100.
-- [ ] Tests cover ID generation and rejoining.
+- [x] Rejoining does not create a duplicate.
+- [x] A room can start after an absent player is removed.
+- [x] Generated IDs are never 0 or 100.
+- [x] Tests cover ID generation and rejoining.
 
 ## Issue Status
 
-Open
+Closed

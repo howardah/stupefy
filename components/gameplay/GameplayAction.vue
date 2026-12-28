@@ -24,7 +24,7 @@ const emit = defineEmits<{
       <UCard
         role="dialog"
         aria-modal="false"
-        class="pointer-events-auto stu-panel rounded-[1.75rem] border-0 bg-[rgba(248,241,231,0.96)] shadow-[0_-24px_60px_rgba(39,21,10,0.16)]"
+        class="pointer-events-auto stu-panel bg-[rgba(248,241,231,0.96)] shadow-[0_-24px_60px_rgba(39,21,10,0.16)]"
       >
         <template #header>
           <div class="flex items-start justify-between gap-4">

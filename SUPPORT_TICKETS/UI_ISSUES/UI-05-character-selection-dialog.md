@@ -30,10 +30,10 @@ Make the character choices large enough to read and close the gaps between them.
 
 ## Acceptance criteria
 
-- [ ] The power text is readable at 1280x900 without zooming.
-- [ ] Gaps between cards are 24px or less and the row is centred.
-- [ ] All three choices are reachable at 375x812.
+- [x] The power text is readable at 1280x900 without zooming.
+- [x] Gaps between cards are 24px or less and the row is centred.
+- [x] All three choices are reachable at 375x812.
 
 ## Issue Status
 
-Open
+Closed
