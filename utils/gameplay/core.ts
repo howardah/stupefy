@@ -79,8 +79,13 @@ export function sortPlayers(givenPlayers: PlayerState[], givenOrder: number[]): 
   return sortedPlayers;
 }
 
-export function countAllCards(state: Pick<GameState, "deck" | "players" | "table">) {
-  const count = [...state.deck.cards, ...state.deck.discards, ...(state.table ?? [])];
+export function countAllCards(state: Pick<GameState, "deck" | "inPlay" | "players" | "table">) {
+  const count = [
+    ...state.deck.cards,
+    ...state.deck.discards,
+    ...(state.inPlay ?? []),
+    ...(state.table ?? []),
+  ];
 
   state.players.forEach((player) => {
     count.push(...player.hand);

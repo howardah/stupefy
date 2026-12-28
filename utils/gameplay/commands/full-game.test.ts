@@ -104,6 +104,9 @@ test(`${GAMES} random games always have a legal move, keep every card and end`, 
           `Game ${seed} went from ${total} to ${cards.length} cards, duplicates ${cards.catcher}, after ${describeState(state)}`,
         );
       }
+      if (next.inPlay?.length && !next.events?.length) {
+        throw new Error(`Game ${seed} left a card in play after ${describeState(state)}`);
+      }
       state = next;
     }
     expect({ seed, status: state.status }).toEqual({ seed, status: "finished" });

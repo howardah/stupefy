@@ -16,18 +16,20 @@ import {
   createBystanderPopup,
   discardSelected,
   type PushAlert,
+  putSelectedInPlay,
   viewerPlayer,
 } from "./shared";
 
 function startStupefy(state: BoardViewState, subject: PlayerState) {
-  const discarded = discardSelected(state);
   const instigator = activePlayer(state);
+  if (!instigator) return false;
 
-  if (!discarded || !instigator) {
-    return false;
+  // Fenrir's two cards are the price of the spell, not the spell itself.
+  if (state.turnCycle.action === "fenrir_stupefy") {
+    state.deck = discardSelected(state)?.deck ?? state.deck;
+  } else {
+    putSelectedInPlay(state);
   }
-
-  state.deck = discarded.deck;
   state.turnCycle.shots -= 1;
   // Power variants (Fenrir, Dobby) resolve exactly like a normal Stupefy from here on.
   state.turnCycle.action = "stupefy";
@@ -152,14 +154,12 @@ function startFelixSelection(state: BoardViewState, subject: PlayerState, pushAl
 }
 
 function startWizardsDuel(state: BoardViewState, subject: PlayerState) {
-  const discarded = discardSelected(state);
   const instigator = activePlayer(state);
 
-  if (!discarded || !instigator) {
+  if (!instigator || !putSelectedInPlay(state)) {
     return false;
   }
 
-  state.deck = discarded.deck;
   state.turnCycle.hotseat = subject.id;
   state.turnCycle.phase = "attack";
   const bystanderKey: GameEventBystanderKey = `bystanders-${instigator.id}`;
@@ -191,23 +191,11 @@ function startWizardsDuel(state: BoardViewState, subject: PlayerState) {
 function startFiendfyre(state: BoardViewState, subjectPlayerId: number) {
   const subject = state.players.find((player) => player.id === subjectPlayerId);
   const instigator = viewerPlayer(state);
-  const selectedCard = state.turnCycle.cards[0];
-
-  if (!subject || !instigator || !selectedCard) {
+  if (!subject || !instigator) {
     return false;
   }
 
-  const selectedIndex = instigator.hand.findIndex((card) => card.id === selectedCard.id);
-  if (selectedIndex === -1) {
-    return false;
-  }
-
-  const [fiendfyreCard] = instigator.hand.splice(selectedIndex, 1);
-  if (!fiendfyreCard) {
-    return false;
-  }
-
-  subject.tableau.push(fiendfyreCard);
+  putSelectedInPlay(state);
   state.turnCycle.phase = "attack";
   state.turnCycle.action = "fiendfyre";
   state.turnCycle.hotseat = subject.id;

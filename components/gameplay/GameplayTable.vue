@@ -3,6 +3,8 @@ import type { GameCard, GameplayTarget } from "~/utils/types";
 import { EMPTY_CARD, isTableCardClickable } from "~/utils/gameplay/board-ui";
 
 const props = defineProps<{
+  /** Played cards that stay until everyone has answered them. They cannot be picked. */
+  inPlay: GameCard[];
   table: GameCard[];
   targets: GameplayTarget[];
 }>();
@@ -25,6 +27,16 @@ const slotLabel = computed(() =>
   >
     <h2 id="table-title" class="mb-3 font-semibold leading-tight">Table</h2>
     <div class="flex flex-wrap gap-3">
+      <div
+        v-if="inPlay.length > 0"
+        class="flex flex-col gap-2"
+        :class="{ 'border-r border-[rgba(82,57,29,0.18)] pr-3': table.length > 0 }"
+      >
+        <p class="text-sm text-ink-soft">In play</p>
+        <div class="flex gap-3">
+          <GameplayCard v-for="card in inPlay" :key="card.id" :card="card" />
+        </div>
+      </div>
       <GameplayCard
         v-for="(card, index) in table"
         :key="`${card.id}-${index}`"
@@ -39,7 +51,9 @@ const slotLabel = computed(() =>
         clickable
         @click="emit('clickCard', EMPTY_CARD)"
       />
-      <p v-else-if="table.length === 0" class="text-sm text-ink-soft">No cards on the table</p>
+      <p v-else-if="table.length + inPlay.length === 0" class="text-sm text-ink-soft">
+        No cards on the table
+      </p>
     </div>
   </section>
 </template>

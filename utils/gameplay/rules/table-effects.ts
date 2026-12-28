@@ -9,7 +9,14 @@ import { cardsIncludeName, getPrimaryCharacter, isAlive } from "../core";
 import { createResolutionEvent } from "../events";
 import { canUseHideCards, ignoresOpposingTableau } from "../powers";
 import { cycleCleanse } from "../turn-cycle";
-import { activePlayer, createBystanderPopup, discardSelected, viewerPlayer } from "./shared";
+import {
+  activePlayer,
+  cloneDeckState,
+  createBystanderPopup,
+  discardSelected,
+  putSelectedInPlay,
+  viewerPlayer,
+} from "./shared";
 
 const GAS_MESSAGE = "Garroting Gas! Play a Protego card to protect yourself!";
 const GAS_OPTIONS = [
@@ -38,10 +45,9 @@ function gasCabinetPopups(
 }
 
 function startMassEvent(state: BoardViewState, cardType: "dementors" | "garroting_gas") {
-  const discarded = discardSelected(state);
   const instigator = activePlayer(state);
 
-  if (!discarded || !instigator) {
+  if (!instigator || !putSelectedInPlay(state)) {
     return false;
   }
 
@@ -55,8 +61,6 @@ function startMassEvent(state: BoardViewState, cardType: "dementors" | "garrotin
         : true,
     )
     .map((player) => player.id);
-
-  state.deck = discarded.deck;
 
   if (targets.length === 0) {
     const message = "The Dementors found nobody to attack.";
@@ -144,14 +148,13 @@ function startThreeBroomsticks(state: BoardViewState) {
 }
 
 function startDiagonAlley(state: BoardViewState) {
-  const discarded = discardSelected(state);
   const instigator = activePlayer(state);
 
-  if (!discarded || !instigator) {
+  if (!instigator || !putSelectedInPlay(state)) {
     return false;
   }
 
-  const deck = discarded.deck;
+  const deck = cloneDeckState(state);
   const table = [...state.table];
   const events: GameEvent[] = [];
   const turnIndex = state.turnOrder.indexOf(state.turn);

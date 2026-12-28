@@ -107,6 +107,7 @@ export function createPlayerView(
   const shared = {
     awayPlayers: getAwayPlayers(state),
     deadPlayers: state.deadPlayers ?? [],
+    inPlay: state.inPlay ?? [],
     last_updated: state.last_updated,
     log: viewLog(state.log ?? [], viewerId),
     outcome: state.outcome,

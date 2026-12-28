@@ -45,6 +45,10 @@ Where a card leaves room for doubt, the game does this:
 - **Tonks and Mad-Eye:** Mad-Eye sees Death Eaters only. Tonks cannot copy him.
 - **Dead players:** have no further part in the game. No card mentions a ghost ability.
 
+## Cards in play
+
+Stupefy, Wizard's Duel, Garroting Gas, Dementors, Diagon Alley and Fiendfyre lie on the table until everyone has answered them, and only then go to the discard pile. They are kept in `inPlay`, apart from the cards players may pick from the table.
+
 ## Felix Felicis
 
 The card says to remove it from the game after use, so it never reaches the discard pile. The Stupefy played with it is discarded. A player holding all three Deathly Hallows takes no damage from it.

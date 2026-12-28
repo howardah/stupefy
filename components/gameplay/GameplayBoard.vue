@@ -92,6 +92,7 @@ const isPicking = computed(
 
     <div class="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
       <GameplayTable
+        :in-play="boardState.inPlay"
         :table="boardState.table"
         :targets="targets"
         @click-card="emit('clickTable', $event)"

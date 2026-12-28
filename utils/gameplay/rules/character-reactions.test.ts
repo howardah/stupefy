@@ -167,6 +167,6 @@ describe("defending with other cards", () => {
     ]);
     expect(healthOf(state, 22)).toBe(health);
     expect(state.events).toHaveLength(prompts);
-    expect(state.deck.discards[0]?.id).toBe(60);
+    expect(state.deck.discards.map((card) => card.id)).toContain(60);
   });
 });

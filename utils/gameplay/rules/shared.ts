@@ -16,6 +16,15 @@ import { getPrimaryCharacter, isAlive, joinList, playerIndex } from "../core";
 import { createResolutionEvent } from "../events";
 import { cycleCleanse } from "../turn-cycle";
 
+const CARDS_WITH_EVENTS = [
+  "dementors",
+  "diagon_alley",
+  "fiendfyre",
+  "garroting_gas",
+  "stupefy",
+  "wizards_duel",
+];
+
 type AlertTone = NonNullable<BoardAlert["tone"]>;
 
 interface RuleContext {
@@ -151,6 +160,29 @@ function discardSelected(state: BoardViewState) {
   return { deck, player };
 }
 
+/** Lays the selected cards on the table until the event they start is over. */
+function putSelectedInPlay(state: BoardViewState): boolean {
+  const player = activePlayer(state);
+  if (!player) return false;
+
+  const ids = state.turnCycle.cards.map((card) => card.id);
+  state.inPlay.push(...player.hand.filter((card) => ids.includes(card.id)));
+  player.hand = player.hand.filter((card) => !ids.includes(card.id));
+  return true;
+}
+
+/** Runs after every move. A card stays while anyone still has to answer what it started. */
+function discardFinishedCards(state: BoardViewState) {
+  const isEventRunning = state.events.some((event) =>
+    CARDS_WITH_EVENTS.includes(event.cardType ?? ""),
+  );
+  if (isEventRunning || state.inPlay.length === 0) return;
+
+  const deck = cloneDeckState(state);
+  deck.serveCards(state.inPlay.splice(0));
+  state.deck = deck;
+}
+
 function createBystanderPopup(message: string, popupType: PopupType = "resolution") {
   return {
     message,
@@ -282,6 +314,7 @@ export {
   createDeathPrompt,
   determineHouse,
   discardCards,
+  discardFinishedCards,
   discardSelected,
   drawCardsForPlayer,
   ensureReactionState,
@@ -289,6 +322,7 @@ export {
   getCurrentEvent,
   getPlayerById,
   maybeRewardHermione,
+  putSelectedInPlay,
   refillLockhart,
   resetTurnSelection,
   restoreTurnCycleAfterDeath,

@@ -1,6 +1,6 @@
 import type { BoardViewState, GameEvent, GameEventBystanderKey } from "../../types";
 import { toTurnActionName } from "../../types";
-import { cardsIndexName, getPrimaryCharacter } from "../core";
+import { getPrimaryCharacter } from "../core";
 import { createResolutionEvent } from "../events";
 import { cycleCleanse, incrementTurn } from "../turn-cycle";
 import { applyDamage } from "./damage";
@@ -193,21 +193,13 @@ function handleFiendfyreChoice(state: BoardViewState, action: string): RuleResul
     return { handled: false };
   }
 
-  const fireIndex = cardsIndexName(burningPlayer.tableau, "fiendfyre");
-  const [fireCard] = fireIndex === -1 ? [] : burningPlayer.tableau.splice(fireIndex, 1);
-
   if (result.gotIt) {
-    if (fireCard) {
-      const deck = cloneDeckState(state);
-      deck.serveCard(fireCard);
-      state.deck = deck;
-    }
-
+    const feat = `drew a ${result.house} and extinguished the Fiendfyre!`;
     state.events.push(
       createResolutionEvent(
-        "You have extinguished the Fiendfyre!",
+        `You ${feat}`,
         [burningPlayer.id],
-        `${getPrimaryCharacter(burningPlayer)?.shortName || burningPlayer.name} extinguished the Fiendfyre!`,
+        `${getPrimaryCharacter(burningPlayer)?.shortName || burningPlayer.name} ${feat}`,
       ),
     );
     state.turnCycle = cycleCleanse(state.turnCycle, state.players, state.turn);
@@ -220,10 +212,6 @@ function handleFiendfyreChoice(state: BoardViewState, action: string): RuleResul
 
   const nextTargetId = incrementTurn(burningPlayer.id, state.turnOrder, state.deadPlayers);
   const nextTarget = getPlayerById(state, nextTargetId);
-  if (nextTarget && fireCard) {
-    nextTarget.tableau.push(fireCard);
-  }
-
   state.turnCycle.hotseat = nextTargetId;
   state.events.push({
     popup: {

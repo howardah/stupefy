@@ -295,6 +295,8 @@ export interface GameState {
   deck: DeckState;
   events?: GameEvent[];
   expiresAt?: number;
+  /** Played cards whose effect is not over yet. They are discarded once it is. */
+  inPlay?: GameCard[];
   /** When each player's browser last asked for the game. Never leaves the server. */
   lastSeen?: Record<string, number>;
   log?: GameLogEntry[];
@@ -333,6 +335,7 @@ export interface BoardViewState {
   deck: DeckState;
   events: GameEvent[];
   log: GameLogEntry[];
+  inPlay: GameCard[];
   outcome?: GameOutcome;
   playerId: number;
   playerRoom: string;

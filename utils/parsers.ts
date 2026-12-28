@@ -287,6 +287,7 @@ export function parseGameState(value: unknown): GameState | null {
     deck: parseDeckState(value.deck),
     events: Array.isArray(value.events) ? value.events.map(asGameEvent) : [],
     expiresAt: typeof value.expiresAt === "number" ? value.expiresAt : undefined,
+    inPlay: Array.isArray(value.inPlay) ? value.inPlay.map(asGameCard) : [],
     lastSeen: asTimestamps(value.lastSeen),
     log: asGameLog(value.log),
     outcome: asGameOutcome(value.outcome),

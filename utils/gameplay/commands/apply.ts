@@ -2,7 +2,7 @@ import type { BoardViewState, GameState } from "../../types";
 import { createBoardViewState } from "../bootstrap";
 import { moveResolutionsToLog } from "../log";
 import { finishDecidedGame } from "../outcome";
-import { type PushAlert, refillLockhart } from "../rules/shared";
+import { discardFinishedCards, type PushAlert, refillLockhart } from "../rules/shared";
 import { clearReactionsBetweenAttacks, pruneSelections } from "../selection";
 import { createGameStatePatch, getGameplaySyncSignature } from "../sync";
 import {
@@ -23,13 +23,14 @@ import {
 } from "./turn-actions";
 import type { CommandAlert, CommandResult, GameplayCommand } from "./types";
 
-/** Runs after every move: tidies selections, refills Lockhart, files results, ends a decided game and passes on a dead player's turn. */
+/** Runs after every move: tidies selections, refills Lockhart, files results, ends a decided game, passes on a dead player's turn and discards finished cards. */
 function settle(board: BoardViewState) {
   pruneSelections(board);
   refillLockhart(board);
   moveResolutionsToLog(board);
   finishDecidedGame(board);
   passTurnFromDeadPlayer(board);
+  discardFinishedCards(board);
 }
 
 function runCommand(board: BoardViewState, command: GameplayCommand, pushAlert: PushAlert) {
