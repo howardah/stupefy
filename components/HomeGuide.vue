@@ -21,9 +21,9 @@ import { chapterPath } from "~/utils/rulebook/chapters";
   <section aria-labelledby="turn-title" class="mt-12 max-w-2xl">
     <h2 id="turn-title" class="text-2xl font-semibold">How a turn works</h2>
     <p class="mt-3 leading-relaxed">
-      Draw two cards, then play as many as you like, but (ordinarily) only one Stupefy. It can reach the
-      players nearest to you, and a better wand reaches farther. Before you end your turn, discard
-      until you hold no more cards than you have life points.
+      Draw two cards, then play as many as you like, but (ordinarily) only one Stupefy. It can reach
+      the players nearest to you, and a better wand reaches farther. Before you end your turn,
+      discard until you hold no more cards than you have life points.
     </p>
     <p class="mt-3 leading-relaxed">
       The rulebook also shows all

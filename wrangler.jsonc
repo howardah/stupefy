@@ -9,7 +9,7 @@
     {
       "binding": "DB",
       "database_name": "stupefy",
-			"database_id": "9de449c7-3241-4305-ac63-19253008aea8",
+      "database_id": "9de449c7-3241-4305-ac63-19253008aea8",
       "migrations_dir": "migrations",
     },
   ],
