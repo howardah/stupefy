@@ -1,31 +1,17 @@
 <template>
-  <UCard class="stu-panel">
-    <template #header>
-      <div>
-        <h2 class="text-2xl font-semibold uppercase tracking-[0.2em]">Lobby</h2>
-        <p class="mt-2 text-sm text-ink-soft">
-          Create a new room for your group, or join one that is already open.
-        </p>
-      </div>
-    </template>
-
-    <div class="grid gap-4 md:grid-cols-2">
-      <UButton
-        block
-        color="primary"
-        label="Create Room"
-        size="xl"
-        class="min-h-28"
-        to="/room/create"
-      />
-      <UButton
-        block
-        color="secondary"
-        label="Join Room"
-        size="xl"
-        class="min-h-28"
-        to="/room/join"
-      />
+  <section
+    class="stu-panel flex flex-col gap-5 p-5 sm:p-6 md:flex-row md:items-center md:justify-between"
+    aria-labelledby="lobby-title"
+  >
+    <div>
+      <h2 id="lobby-title" class="stu-heading text-3xl">Lobby</h2>
+      <p class="mt-1 text-ink-soft">
+        Create a new room for your group, or join one that is already open.
+      </p>
     </div>
-  </UCard>
+    <div class="flex shrink-0 flex-wrap gap-3">
+      <UButton color="primary" label="Create room" size="xl" to="/room/create" />
+      <UButton color="primary" variant="outline" label="Join room" size="xl" to="/room/join" />
+    </div>
+  </section>
 </template>

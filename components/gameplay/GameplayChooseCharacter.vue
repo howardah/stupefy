@@ -36,7 +36,7 @@ function roleSentence(role: PlayerState["role"]) {
     :description="roleSentence(player.role)"
     :ui="{
       body: 'overflow-y-auto',
-      content: 'stu-panel-solid w-fit max-w-[calc(100vw-1.5rem)]',
+      content: 'stu-panel-fill w-fit max-w-[calc(100vw-1.5rem)]',
       description: 'text-ink-soft',
       footer: 'justify-end',
       overlay: 'bg-[rgba(18,10,5,0.62)]',

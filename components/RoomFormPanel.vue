@@ -9,7 +9,6 @@ const props = withDefaults(
   defineProps<{
     busy?: boolean;
     buttonLabel: string;
-    buttonColor?: "primary" | "secondary" | "neutral";
     errorMessage?: string;
     heading: string;
     passwordLabel?: string;
@@ -21,7 +20,6 @@ const props = withDefaults(
   }>(),
   {
     busy: false,
-    buttonColor: "primary",
     errorMessage: "",
     passwordLabel: "Password",
     submitIcon: undefined,
@@ -69,7 +67,7 @@ defineExpose({
     <template #header>
       <div class="flex flex-col-reverse items-start gap-2 sm:flex-row sm:justify-between sm:gap-4">
         <div>
-          <h2 class="text-2xl font-semibold uppercase tracking-[0.2em]">{{ heading }}</h2>
+          <h2 class="stu-heading text-3xl">{{ heading }}</h2>
           <p class="mt-2 text-sm text-ink-soft">
             {{ description }}
           </p>
@@ -137,7 +135,7 @@ defineExpose({
       <UButton
         type="submit"
         block
-        :color="buttonColor"
+        color="primary"
         :icon="submitIcon"
         :loading="busy"
         :label="buttonLabel"

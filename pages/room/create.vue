@@ -51,12 +51,11 @@ async function create(payload: { player: string; pw?: string; room: string }) {
     <AppHeader />
     <RoomFormPanel
       class="mx-auto w-full max-w-xl"
-      button-color="primary"
-      button-label="Create Room"
+      button-label="Create room"
       description="Set up a room for your group. Add a password if you want to keep it private."
       :busy="isSubmitting"
       :error-message="submitError"
-      heading="Create Room"
+      heading="Create a room"
       player-placeholder="Moony"
       room-placeholder="Order of the Phoenix"
       submit-icon="i-lucide-wand-sparkles"

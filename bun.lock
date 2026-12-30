@@ -5,6 +5,7 @@
     "": {
       "name": "stupefy-backend",
       "dependencies": {
+        "@fontsource/amarante": "^6.0.0",
         "@nuxt/ui": "^4.13.3",
         "mongodb": "^7.10.1",
         "nuxt": "^4.7.1",
@@ -178,6 +179,8 @@
     "@floating-ui/utils": ["@floating-ui/utils@0.2.13", "", {}, "sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg=="],
 
     "@floating-ui/vue": ["@floating-ui/vue@2.0.2", "", { "dependencies": { "@floating-ui/dom": "^1.8.1", "@floating-ui/utils": "^0.2.13" }, "peerDependencies": { "vue": ">=3.3.0" } }, "sha512-M/rz+q5wlYp4F/lb7fb6Z+BdHu8A7NDOU6EBX+JZx62VlvQkYs2l3kCM/AyyNd1pu8BEwWMgTfwC6K78FmTJGw=="],
+
+    "@fontsource/amarante": ["@fontsource/amarante@6.0.0", "", {}, "sha512-GVAlJzTXXWFMDPXqtEfZLZKVDa7VyWLzf2lPPNE7b+klg8Zh+NjuD1qMHBcJGhoUqViHkDcoO0NPfrFcYGXOtg=="],
 
     "@iconify/collections": ["@iconify/collections@1.0.782", "", { "dependencies": { "@iconify/types": "*" } }, "sha512-jfohJLVDUtkMBnzN2Et+PrMZz9YzxBvQeBG8HC96Yf02toIpgBKM2XVGWo7ByN7kaguC3kZqWfFgk/Xfi5lk0A=="],
 

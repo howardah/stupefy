@@ -78,7 +78,7 @@ const missingPlayers = computed(() => MIN_PLAYERS - props.players.length);
 
       <UAlert v-if="errorMessage" color="error" variant="soft" :title="errorMessage" class="mb-4" />
 
-      <div class="mb-4 rounded-item bg-white/60 px-4 py-3 text-sm text-ink-soft">
+      <div class="mb-3 text-ink-soft">
         {{ readyCount }} / {{ players.length }} players ready
         <span v-if="everyoneReady"> · starting now</span>
         <span v-else-if="players.length >= MAX_PLAYERS"> · room is full</span>
@@ -88,16 +88,15 @@ const missingPlayers = computed(() => MIN_PLAYERS - props.players.length);
         </p>
       </div>
 
-      <div v-if="players.length" class="space-y-3">
-        <div
-          v-for="player in players"
-          :key="player.id"
-          class="rounded-item border border-[rgba(33,22,15,0.08)] bg-white/60 px-4 py-3"
-        >
+      <div
+        v-if="players.length"
+        class="divide-y divide-[rgba(33,22,15,0.14)] border-t border-[rgba(33,22,15,0.14)]"
+      >
+        <div v-for="player in players" :key="player.id" class="py-3 last:pb-0">
           <div class="flex items-center justify-between gap-4">
             <div>
               <div class="font-semibold">{{ player.name }}</div>
-              <div class="text-xs uppercase tracking-[0.18em] text-ink-soft">
+              <div class="text-sm text-ink-soft">
                 <span v-if="player.id === currentPlayerId">You</span>
                 <span v-else>Player</span>
                 <span v-if="player.id === hostId"> · Host</span>
@@ -122,10 +121,7 @@ const missingPlayers = computed(() => MIN_PLAYERS - props.players.length);
           </div>
         </div>
       </div>
-      <div
-        v-else
-        class="rounded-item border border-dashed border-[rgba(33,22,15,0.14)] bg-white/40 px-4 py-6 text-sm text-ink-soft"
-      >
+      <div v-else class="text-ink-soft">
         {{ emptyMessage || "No one has joined this room yet." }}
       </div>
 
@@ -156,34 +152,26 @@ const missingPlayers = computed(() => MIN_PLAYERS - props.players.length);
 
     <UCard class="stu-panel">
       <template #header>
-        <div>
-          <h2 class="text-2xl font-semibold">Chat</h2>
-          <p class="text-sm text-ink-soft">Keep it quick while everyone gets ready.</p>
-        </div>
+        <h2 class="stu-heading text-3xl">Chat</h2>
       </template>
 
-      <div v-if="chat.length" class="max-h-[420px] space-y-3 overflow-y-auto pr-1">
-        <div
-          v-for="entry in chat"
-          :key="`${entry.player}-${entry.time}`"
-          class="rounded-item px-4 py-3"
-          :class="entry.player === currentPlayerId ? 'bg-amber-100/70' : 'bg-white/70'"
-        >
-          <div class="mb-1 flex items-center justify-between gap-4 text-sm">
-            <span class="font-semibold">{{ playerName(entry) }}</span>
+      <div v-if="chat.length" class="max-h-[420px] space-y-4 overflow-y-auto pr-1">
+        <div v-for="entry in chat" :key="`${entry.player}-${entry.time}`">
+          <div class="mb-0.5 flex items-center justify-between gap-4 text-sm">
+            <span class="font-semibold">
+              {{ playerName(entry) }}
+              <span v-if="entry.player === currentPlayerId" class="font-normal text-ink-soft"
+                >(you)</span
+              >
+            </span>
             <span class="text-ink-soft">
               <NuxtTime :datetime="entry.time" hour="numeric" minute="2-digit" />
             </span>
           </div>
-          <div class="text-sm">{{ entry.text }}</div>
+          <div class="break-words">{{ entry.text }}</div>
         </div>
       </div>
-      <div
-        v-else
-        class="rounded-item border border-dashed border-[rgba(33,22,15,0.14)] bg-white/40 px-4 py-6 text-sm text-ink-soft"
-      >
-        No messages yet. Say hello to your table.
-      </div>
+      <div v-else class="text-ink-soft">No messages yet.</div>
 
       <template #footer>
         <div class="flex gap-3">
@@ -198,7 +186,8 @@ const missingPlayers = computed(() => MIN_PLAYERS - props.players.length);
             @keyup.enter="emit('send')"
           />
           <UButton
-            color="secondary"
+            color="primary"
+            variant="outline"
             icon="i-lucide-send"
             label="Send"
             size="xl"

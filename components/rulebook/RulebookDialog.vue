@@ -18,7 +18,7 @@ const chapter = ref<RulebookChapterId>("overview");
     :description="status"
     :ui="{
       body: 'overflow-y-auto',
-      content: 'stu-panel-solid h-[calc(100dvh-2rem)] max-w-5xl',
+      content: 'stu-panel-fill h-[calc(100dvh-2rem)] max-w-5xl',
       description: 'text-ink-soft',
       overlay: 'bg-[rgba(18,10,5,0.62)]',
     }"

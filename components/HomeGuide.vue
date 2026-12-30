@@ -6,7 +6,7 @@ import { chapterPath } from "~/utils/rulebook/chapters";
 
 <template>
   <section aria-labelledby="roles-title" class="mt-12">
-    <h2 id="roles-title" class="text-2xl font-semibold">Four roles, four ways to win</h2>
+    <h2 id="roles-title" class="stu-heading text-3xl">Four roles, four ways to win</h2>
     <ul class="mt-5 grid gap-6 sm:grid-cols-2">
       <li v-for="role in ROLE_GUIDE" :key="role.role" class="flex gap-4">
         <RulebookCardArt :art="role.art" class="w-20 self-start" />
@@ -19,7 +19,7 @@ import { chapterPath } from "~/utils/rulebook/chapters";
   </section>
 
   <section aria-labelledby="turn-title" class="mt-12 max-w-2xl">
-    <h2 id="turn-title" class="text-2xl font-semibold">How a turn works</h2>
+    <h2 id="turn-title" class="stu-heading text-3xl">How a turn works</h2>
     <p class="mt-3 leading-relaxed">
       Draw two cards, then play as many as you like, but (ordinarily) only one Stupefy. It can reach
       the players nearest to you, and a better wand reaches farther. Before you end your turn,

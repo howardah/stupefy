@@ -56,7 +56,7 @@ async function select(id: RulebookChapterId) {
     </nav>
 
     <article class="min-w-0">
-      <h2 ref="heading" tabindex="-1" class="mb-4 text-3xl font-semibold outline-none">
+      <h2 ref="heading" tabindex="-1" class="stu-heading mb-4 text-4xl outline-none">
         {{ title }}
       </h2>
       <RulebookOverview v-if="chapter === 'overview'" />

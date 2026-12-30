@@ -2,8 +2,8 @@ export default defineAppConfig({
   ui: {
     colors: {
       neutral: "stone",
-      primary: "amber",
-      secondary: "teal",
+      primary: "brick",
+      secondary: "dusk",
     },
   },
 });

@@ -80,12 +80,11 @@ onMounted(refreshOpenRooms);
     <div class="grid gap-6 lg:grid-cols-[0.95fr_1.05fr]">
       <RoomFormPanel
         ref="formPanel"
-        button-color="secondary"
-        button-label="Join Room"
+        button-label="Join room"
         description="Enter a room name and password, or choose an open room from the list."
         :busy="isSubmitting"
         :error-message="submitError"
-        heading="Join Room"
+        heading="Join a room"
         player-placeholder="Luna"
         room-placeholder="Room name"
         submit-icon="i-lucide-door-open"

@@ -17,10 +17,7 @@ useHead({
 <template>
   <div class="stu-shell">
     <header class="mb-8 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <p class="mb-2 text-xs uppercase tracking-[0.35em] text-ink-soft">Stupefy</p>
-        <h1 class="text-4xl font-semibold uppercase tracking-[0.04em] sm:text-5xl">Rulebook</h1>
-      </div>
+      <h1 class="stu-heading text-5xl sm:text-6xl">Stupefy rulebook</h1>
       <UButton to="/" color="primary" size="lg" icon="i-lucide-arrow-left" label="Back to lobby" />
     </header>
     <main class="stu-panel p-5 sm:p-8">

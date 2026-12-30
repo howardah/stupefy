@@ -10,7 +10,7 @@ const FANNED_CARDS = ["characters/luna_lovegood", "stupefy", "characters/voldemo
     class="mb-8 grid items-center gap-8 md:grid-cols-[minmax(0,1fr)_auto]"
   >
     <div class="max-w-xl">
-      <h2 id="intro-title" class="text-2xl font-semibold sm:text-3xl">Protect the Minister!</h2>
+      <h2 id="intro-title" class="stu-heading text-3xl sm:text-4xl">Protect the Minister!</h2>
       <div class="mt-3 space-y-3 text-lg leading-relaxed">
         <p>
           Stupefy is a card game of duels and hidden loyalties for {{ MIN_PLAYERS }} to

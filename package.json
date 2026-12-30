@@ -21,6 +21,7 @@
     "fmt:check": "oxfmt --check"
   },
   "dependencies": {
+    "@fontsource/amarante": "^6.0.0",
     "@nuxt/ui": "^4.13.3",
     "mongodb": "^7.10.1",
     "nuxt": "^4.7.1",

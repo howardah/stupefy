@@ -31,23 +31,18 @@ const hasWon = computed(() => props.outcome.winners.includes(props.playerId));
 <template>
   <section class="stu-panel space-y-5 p-5 sm:p-6" aria-labelledby="outcome-title">
     <div>
-      <div class="text-xs uppercase tracking-[0.22em] text-ink-soft">
+      <div class="text-ink-soft">
         {{ hasWon ? "You won" : "You lost" }}
       </div>
-      <h2 id="outcome-title" class="text-3xl font-semibold">{{ HEADLINES[outcome.side] }}</h2>
+      <h2 id="outcome-title" class="stu-heading text-4xl">{{ HEADLINES[outcome.side] }}</h2>
       <p class="text-ink-soft">{{ REASONS[outcome.side] }}</p>
     </div>
 
-    <ul class="grid gap-2 sm:grid-cols-2">
+    <ul class="divide-y divide-[rgba(33,22,15,0.14)]">
       <li
         v-for="player in players"
         :key="player.id"
-        class="flex items-center justify-between gap-3 rounded-item px-3 py-2"
-        :class="
-          outcome.winners.includes(player.id)
-            ? 'bg-[rgba(180,83,9,0.12)]'
-            : 'bg-[rgba(255,251,245,0.55)]'
-        "
+        class="flex items-center justify-between gap-3 py-2"
       >
         <div class="min-w-0">
           <div class="truncate font-semibold">{{ player.name }}</div>
